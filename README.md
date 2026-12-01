@@ -14,10 +14,8 @@ style guide, drafts, and test notifications.
 At the end of the menu, a link leads from the official page to its draft, and from the draft
 to the official page. The link appears only when there is a matching page.
 
-Drafts can also have a settings panel on the left edge. It changes the page's device, theme,
-layout, data, and variation, while the panel itself stays the same size.
-
-![Draft settings panel open on the left edge](example/images/en/05-draft.png)
+Drafts have [their own guide](https://github.com/brBertolli/drafts), which covers the list,
+the settings panel, and the isolation rules. The DevTools works with or without them.
 
 This repository contains a guide and a working example. It is not a package to install: you
 build the DevTools in your project by following the rules in the guide.

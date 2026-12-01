@@ -14,10 +14,9 @@ Desenvolvimento, com ferramentas como guia de estilos, rascunhos e notificaçõe
 No fim do menu, um link leva da página oficial ao rascunho dela, e do rascunho à página
 oficial. O link só aparece quando existe uma página correspondente.
 
-Os rascunhos também podem ter um painel de configuração, na lateral esquerda. Ele muda o
-dispositivo, o tema, o layout, os dados e a variação da tela, sem mudar de tamanho.
-
-![Painel de configuração do rascunho aberto na lateral esquerda](example/images/pt-BR/05-draft.png)
+Os rascunhos têm um [guia próprio](https://github.com/brBertolli/drafts/blob/main/README.pt-BR.md),
+com a lista, o menu de configuração e as regras de isolamento. O DevTools funciona com ou sem
+eles.
 
 Este repositório tem um guia e um exemplo funcional. Ele não é um pacote para instalar: você
 cria o DevTools no seu projeto seguindo as regras do guia.

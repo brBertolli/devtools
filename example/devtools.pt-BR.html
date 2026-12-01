@@ -133,120 +133,7 @@
 @media print { .devtools { display: none; } }
 
 /* =====================================================================
-   2. PAINEL DO RASCUNHO (opcional)
-   Um segundo ícone, em cima, na lateral esquerda. Usa os tokens --dt-*
-   do DevTools.
-   ===================================================================== */
-.draft-panel {
-  --draft-top: 20vh;       /* o topo do ícone fica a 1/5 da altura da tela */
-  --draft-closed: inset(0 calc(100% - var(--dt-tab-width)) calc(100% - var(--dt-tab-height)) 0 round 0 0 var(--dt-radius) 0);
-  --draft-open: inset(0 0 0 0 round 0 0 var(--dt-radius) 0);
-  position: fixed;
-  left: 0;
-  top: var(--draft-top);
-  z-index: var(--dt-z);
-  font: 14px/20px var(--dt-font);
-  color: var(--dt-text);
-}
-.draft-tab, .draft-box { position: absolute; left: 0; top: 0; border: 1px solid var(--dt-border); border-left: 0; background: var(--dt-surface); }
-.draft-tab {
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: var(--dt-tab-width);
-  height: var(--dt-tab-height);
-  margin: 0;
-  padding: 0;
-  border-radius: 0 6px 6px 0;
-  color: var(--dt-muted);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-  opacity: 0.5;
-  cursor: pointer;
-  transition: transform 280ms var(--dt-ease) 60ms, opacity 150ms, color 150ms;
-}
-.draft-tab svg { width: 16px; height: 16px; }
-.draft-tab:hover, .draft-tab:focus-visible { opacity: 1; }
-.draft-tab:focus-visible, .draft-box button:focus-visible, .draft-combo input:focus-visible { outline: 2px solid var(--dt-focus); outline-offset: -2px; }
-.draft-panel.is-open .draft-tab {
-  transform: translateX(calc(var(--dt-menu-width) - 1px));
-  opacity: 1;
-  color: var(--dt-text);
-  box-shadow: none;
-  transition-delay: 0s;
-}
-.draft-box {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 8px;
-  width: var(--dt-menu-width);
-  max-height: calc(100vh - var(--draft-top) - 16px);
-  overflow-y: auto;
-  padding: 12px;
-  border-radius: 0 0 var(--dt-radius) 0;
-  clip-path: var(--draft-closed);
-  visibility: hidden;
-  pointer-events: none;
-  transition: clip-path var(--dt-close) var(--dt-ease) 100ms, visibility 0s linear calc(var(--dt-close) + 100ms);
-}
-.draft-panel.is-open .draft-box {
-  clip-path: var(--draft-open);
-  visibility: visible;
-  pointer-events: auto;
-  transition: clip-path var(--dt-open) var(--dt-ease), visibility 0s;
-}
-.draft-box > * { margin: 0; opacity: 0; transform: translateY(4px); transition: opacity 100ms, transform 100ms; }
-.draft-panel.is-open .draft-box > * {
-  opacity: 1;
-  transform: none;
-  transition: opacity 220ms ease-out, transform 220ms var(--dt-ease);
-  transition-delay: calc(200ms + var(--i, 0) * 50ms);
-}
-.draft-panel:not(.is-ready) .draft-box :is(button, input) { pointer-events: none; }
-.draft-box [hidden] { display: none; }
-.draft-title, .draft-wide { grid-column: 1 / -1; }
-.draft-title { font-weight: 600; }
-.draft-group { display: grid; gap: 6px; min-width: 0; }
-.draft-label { display: flex; justify-content: space-between; gap: 8px; color: var(--dt-muted); font-size: 13px; }
-.draft-box button, .draft-combo input { min-width: 0; height: 32px; margin: 0; border: 1px solid var(--dt-border); border-radius: 4px; background: var(--dt-surface); color: var(--dt-text); font: inherit; }
-.draft-box button { padding: 0 8px; cursor: pointer; }
-.draft-box button:hover { background: var(--dt-hover); }
-.draft-box button[aria-pressed="true"] { border-color: var(--dt-focus); background: var(--dt-hover); font-weight: 500; }
-.draft-box svg { width: 16px; height: 16px; }
-.draft-icons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
-.draft-icons button { display: grid; place-items: center; padding: 0; color: var(--dt-muted); }
-.draft-icons button[aria-pressed="true"] { color: var(--dt-text); }
-
-/* Combobox: a lista fica dentro do painel. Assim, usá-la não conta como sair dele. */
-.draft-combo { position: relative; }
-.draft-combo::after { content: ""; position: absolute; top: 11px; right: 11px; width: 6px; height: 6px; border-right: 2px solid var(--dt-muted); border-bottom: 2px solid var(--dt-muted); transform: rotate(45deg); pointer-events: none; }
-.draft-combo input { width: 100%; padding: 0 28px 0 8px; text-overflow: ellipsis; }
-.draft-combo input:disabled { background: var(--dt-hover); color: var(--dt-muted); opacity: 1; }
-.draft-popup { position: absolute; z-index: 2; top: calc(100% + 4px); left: 0; right: 0; border: 1px solid var(--dt-border); border-radius: 4px; background: var(--dt-surface); box-shadow: 0 6px 16px rgb(0 0 0 / 0.16); }
-.draft-popup[hidden] { display: none; }
-.draft-popup ul { max-height: calc(var(--draft-slots) * 32px); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
-.draft-popup li { position: relative; height: 32px; padding: 0 28px 0 8px; overflow: hidden; line-height: 32px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.draft-popup li.is-active { background: var(--dt-hover); }
-.draft-popup li[aria-selected="true"] { font-weight: 600; }
-.draft-popup li[aria-selected="true"]::after { content: "✓"; position: absolute; right: 8px; }
-.draft-popup p { margin: 0; padding: 6px 8px; color: var(--dt-muted); }
-.draft-popup p:empty { display: none; }
-
-/* Lista: a altura é sempre a mesma. Sobram espaços cinza ou a lista rola por dentro. */
-.draft-list { position: relative; display: grid; align-content: start; gap: 4px; height: calc(var(--draft-slots) * 32px + (var(--draft-slots) - 1) * 4px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.draft-list button { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.draft-slot { height: 32px; border-radius: 4px; background: var(--dt-hover); }
-/* Auxiliares (opcionais): ícones discretos, alinhados à direita. */
-.draft-helpers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; margin: -4px -4px -4px 0; }
-.draft-box .draft-helpers button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-color: transparent; background: none; color: var(--dt-muted); }
-.draft-box .draft-helpers button:is(:hover, :focus-visible) { background: var(--dt-hover); color: var(--dt-text); }
-@media (pointer: coarse) { .draft-combo input { font-size: 16px; } }
-@media (prefers-reduced-motion: reduce) {
-  .draft-panel .draft-tab, .draft-panel .draft-box, .draft-panel .draft-box > * { transition: none; }
-}
-@media print { .draft-panel { display: none; } }
-
-/* =====================================================================
-   3. APLICAÇÃO FICTÍCIA
+   2. APLICAÇÃO FICTÍCIA
    Daqui em diante, tudo serve só para a demonstração.
    ===================================================================== */
 :root {
@@ -327,27 +214,6 @@ main.wrap { padding-block: 36px 120px; }
 .log { padding-left: 20px; }
 .error { display: grid; gap: 8px; justify-items: start; padding: 36px 28px; border: 1px dashed var(--field); border-radius: 8px; }
 .error b { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
-.frame { container-type: inline-size; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
-.frame[data-device="mobile"] { width: 100%; max-width: 390px; margin-inline: auto; border-color: var(--field); border-radius: 18px; }
-.frame[data-theme="light"] { color-scheme: light; --bg: #f3f6f5; --surface: #ffffff; --text: #1b2422; --muted: #5b6965; --line: #d8e0dd; --field: #a9b6b2; --accent: #0b6e5f; --soft: #e2f0ec; }
-.frame[data-theme="dark"] { color-scheme: dark; --bg: #121816; --surface: #1a2220; --text: #e8efed; --muted: #a0afaa; --line: #2d3936; --field: #566660; --accent: #62c7b3; --soft: #1d3731; }
-.draft-page { display: grid; gap: 20px; }
-.frame[data-layout="side"] .draft-page { grid-template-columns: minmax(0, 1fr) 200px; align-items: start; }
-.frame[data-layout="top"] .draft-summary { order: -1; }
-@container (max-width: 520px) { .frame[data-layout="side"] .draft-page { grid-template-columns: minmax(0, 1fr); } }
-.draft-summary { display: grid; gap: 2px; padding: 14px; border-radius: 8px; background: var(--soft); font-variant-numeric: tabular-nums; }
-.draft-orders { display: grid; }
-.draft-order { display: flex; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--surface); font-variant-numeric: tabular-nums; }
-.frame:is([data-variation="cards"], [data-variation="columns"], [data-variation="bordered"]) .draft-orders { gap: 10px; }
-.frame:is([data-variation="cards"], [data-variation="columns"]) .draft-order { border: 1px solid var(--line); border-radius: 8px; }
-.frame[data-variation="columns"] .draft-orders { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
-.frame[data-variation="compact"] .draft-order { padding-block: 5px; font-size: 14px; }
-.frame[data-variation="striped"] .draft-order:nth-child(odd) { background: var(--soft); }
-.frame[data-variation="total"] .draft-order strong { color: var(--accent); font-size: 18px; }
-.frame[data-variation="bordered"] .draft-order { border: 2px solid var(--field); }
-.frame[data-variation="minimal"] .draft-order { border: 0; background: none; }
-.draft-message { display: grid; gap: 4px; padding: 28px 20px; border: 1px dashed var(--field); border-radius: 8px; }
-.draft-loading { height: 44px; margin-bottom: 8px; border-radius: 8px; background: var(--line); }
 .toast { position: fixed; top: 16px; right: 44px; z-index: 40; max-width: calc(100vw - 80px); padding: 12px 16px; border-radius: 8px; background: var(--text); color: var(--bg); }
 @media (max-width: 560px) {
   .orders th, .orders td { padding-inline: 8px; }
@@ -365,9 +231,6 @@ main.wrap { padding-block: 36px 120px; }
     <label for="demo-auth"><input type="checkbox" id="demo-auth" checked> Usuário autenticado</label>
     <label for="demo-theme">Tema
       <select id="demo-theme"><option value="">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select>
-    </label>
-    <label for="demo-variations">Variações do rascunho
-      <select id="demo-variations"><option>3</option><option>5</option><option>8</option></select>
     </label>
   </div>
 </div>
@@ -426,19 +289,13 @@ main.wrap { padding-block: 36px 120px; }
 
   <section class="view" data-view="dev-drafts" hidden>
     <a class="back" href="#dev">Voltar ao Hub</a>
-    <div class="intro"><h1>Rascunhos</h1><p>Telas em avaliação, com dados fictícios.</p></div>
-    <ul class="tools"><li><a href="#dev-draft-orders"><strong>Lista de pedidos</strong><span>Compare dispositivos, temas, layouts, dados e variações.</span></a></li></ul>
+    <div class="intro"><h1>Rascunhos</h1><p>Esta lista simples só mostra como o DevTools se conecta à ferramenta de rascunhos.</p></div>
+    <ul class="tools"><li><a href="#dev-draft-orders"><strong>Pedidos</strong><span>/pedidos</span></a></li></ul>
   </section>
 
   <section class="view" data-view="dev-draft-orders" hidden>
     <a class="back" href="#dev-drafts">Voltar aos rascunhos</a>
-    <div class="intro"><h1>Rascunho: Lista de pedidos</h1><p>Clique no ícone de ajustes, em cima, na lateral esquerda, para configurar este rascunho. O DevTools continua embaixo, na lateral direita.</p></div>
-    <div class="frame" id="frame">
-      <div class="draft-page">
-        <div class="draft-orders" id="draft-orders"></div>
-        <aside class="draft-summary" id="draft-summary"></aside>
-      </div>
-    </div>
+    <div class="intro"><h1>Rascunho: Pedidos</h1><p>Abra o DevTools. O link no fim do menu leva à página oficial.</p></div>
   </section>
 
   <section class="view" data-view="dev-communication" hidden>
@@ -468,7 +325,6 @@ main.wrap { padding-block: 36px 120px; }
 
 <div class="toast" id="toast" role="status" hidden></div>
 <div id="devtools-root"></div>
-<div id="draft-root"></div>
 
 <script>
 /* =====================================================================
@@ -539,6 +395,7 @@ function mountDevTools(root, config) {
 
   function setOpen(value) {
     clearTimeout(timer);
+    timer = 0;
     if (value !== open) {
       clearTimeout(readyTimer);
       ready = false;
@@ -554,13 +411,16 @@ function mountDevTools(root, config) {
 
   // Mouse: abre no hover e espera um pouco antes de fechar. O toque usa só o clique.
   on(box, "pointerenter", (event) => { if (event.pointerType === "mouse") setOpen(true); });
-  on(box, "pointerleave", (event) => {
-    if (event.pointerType !== "mouse" || pinned) return;
-    clearTimeout(timer);
+  function leave() {
+    if (pinned || timer || !open) return;
     timer = setTimeout(() => {
+      timer = 0;
       if (!menu.contains(document.activeElement)) close();
     }, config.closeDelay);
-  });
+  }
+  let lastMove = 0;
+  on(box, "pointermove", () => { clearTimeout(timer); timer = 0; lastMove = performance.now(); });
+  on(box, "pointerleave", (event) => { if (event.pointerType === "mouse") leave(); });
   // Clique, toque, Enter e Espaço: fixa o menu aberto ou fecha o menu fixado.
   on(tab, "click", () => { if (pinned) close(); else { pinned = true; setOpen(true); } });
   // Durante a abertura, um clique no painel também fixa o menu, porque a aba já se deslocou.
@@ -574,6 +434,12 @@ function mountDevTools(root, config) {
   on(document, "pointerdown", (event) => { if (open && !box.contains(event.target)) close(); });
   on(box, "focusout", (event) => { if (event.relatedTarget && !box.contains(event.relatedTarget)) close(); });
   on(menu, "click", (event) => { if (event.target.closest("a")) close(); });
+  // Rascunhos, se houver: só um menu fica aberto. O uso do iframe também fecha o DevTools.
+  on(document, "drafts:open", close);
+  on(document, "drafts:interaction", (event) => {
+    if (event.detail?.kind !== "hover") close();
+    else if (performance.now() - lastMove > 50) leave();
+  });
 
   // Na página oficial, leva ao rascunho. No rascunho, leva à página oficial. Sem par, não aparece.
   function updatePageLink() {
@@ -606,291 +472,18 @@ function mountDevTools(root, config) {
 }
 
 /* =====================================================================
-   2. PAINEL DO RASCUNHO (opcional)
-   Abre com clique e fecha ao sair dele.
-   ===================================================================== */
-const DRAFT = {
-  title: "Configuração do rascunho",
-  slots: 5,                // altura fixa das listas, em itens
-  closeDelay: 200,
-  readyDelay: 320,         // igual a --dt-open
-  emptyText: "Nenhuma opção encontrada",
-  noOptionsText: "Sem opções neste rascunho",
-  groups: [
-    { id: "device", type: "icons", label: "Dispositivo", options: [
-      { value: "desktop", label: "Computador", icon: "M3 5h18v11H3zM9 20h6M12 16v4", minWidth: 768 },
-      { value: "mobile", label: "Celular", icon: "M7 3h10v18H7zM11 18h2" }
-    ] },
-    { id: "theme", type: "icons", label: "Tema", options: [
-      { value: "light", label: "Claro", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1" },
-      { value: "dark", label: "Escuro", icon: "M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z" }
-    ] },
-    { id: "layout", type: "combobox", label: "Layout", options: [
-      { value: "single", label: "Uma coluna" },
-      { value: "side", label: "Resumo ao lado" },
-      { value: "top", label: "Resumo em cima" }
-    ] },
-    { id: "data", type: "combobox", label: "Dados", options: [
-      { value: "full", label: "Lista padrão" },
-      { value: "many", label: "Muitos itens" },
-      { value: "one", label: "Um item" },
-      { value: "empty", label: "Lista vazia" },
-      { value: "loading", label: "Carregando" },
-      { value: "error", label: "Erro ao carregar" }
-    ] },
-    { id: "variation", type: "list", label: "Variações", options: [
-      { value: "table", label: "A: Tabela" },
-      { value: "cards", label: "B: Cartões" },
-      { value: "compact", label: "C: Compacta" },
-      { value: "columns", label: "D: Cartões em colunas" },
-      { value: "striped", label: "E: Linhas alternadas" },
-      { value: "total", label: "F: Destaque no total" },
-      { value: "bordered", label: "G: Bordas marcadas" },
-      { value: "minimal", label: "H: Sem bordas" }
-    ] }
-  ],
-  // Opcional: cada sistema define os auxiliares de que precisa. Estes são só exemplos.
-  // Cada um chama a função de mesmo nome informada na montagem. Com a lista vazia, a linha não aparece.
-  helpers: [
-    { id: "toast", label: "Emitir toast", icon: "M3 8h18v8H3zM7 12h6M17 12h.01" },
-    { id: "reset", label: "Restaurar opções", icon: "M5 5v5h5M5.6 15a7.5 7.5 0 1 0 .8-7.2L5 10" }
-  ]
-};
-
-function mountDraftPanel(root, config, state, { onChange, helpers }) {
-  const controller = new AbortController();
-  const on = (target, type, handler, capture) => target.addEventListener(type, handler, { signal: controller.signal, capture: Boolean(capture) });
-  const make = (tag, attrs, ...children) => {
-    const el = document.createElement(tag);
-    Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
-    el.append(...children);
-    return el;
-  };
-  // Ignora maiúsculas e acentos na busca.
-  const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const icon = (path) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
-  const updates = [];
-  const resets = [];
-  let timer = 0;
-  let readyTimer = 0;
-  let usingKeyboard = false;
-
-  const panel = make("aside", { class: "draft-panel", id: "draft-panel", "aria-label": config.title });
-  panel.style.setProperty("--draft-slots", config.slots);
-  const tab = make("button", { class: "draft-tab", id: "draft-tab", type: "button", "aria-label": "Abrir ou fechar a configuração do rascunho", "aria-expanded": "false", "aria-controls": "draft-box" });
-  tab.innerHTML = icon("M4 8h8M18 8h2M4 16h2M12 16h8M15 5v6M9 13v6");
-  const box = make("div", { class: "draft-box", id: "draft-box" }, make("p", { class: "draft-title", style: "--i:0" }, config.title));
-  panel.append(tab, box);
-
-  // Uma opção com minWidth só existe quando a tela tem essa largura. A escolha anterior fica guardada.
-  const fits = (option) => !option.minWidth || matchMedia("(min-width: " + option.minWidth + "px)").matches;
-  const current = (group) => {
-    const options = group.options.filter(fits);
-    return (options.find((option) => option.value === state[group.id]) || options[0])?.value;
-  };
-  function refresh() {
-    updates.forEach((update) => update());
-    onChange(Object.fromEntries(config.groups.map((group) => [group.id, current(group)])));
-  }
-  function choose(group, value) {
-    state[group.id] = value;
-    refresh();
-  }
-  config.groups.flatMap((group) => group.options).filter((option) => option.minWidth).forEach((option) => {
-    on(matchMedia("(min-width: " + option.minWidth + "px)"), "change", refresh);
-  });
-
-  function addButtons(group, container, useIcons) {
-    group.options.forEach((option) => {
-      const button = make("button", { type: "button", title: option.label, "data-value": option.value });
-      if (useIcons) {
-        button.innerHTML = icon(option.icon);
-        button.setAttribute("aria-label", option.label);
-      } else {
-        button.textContent = option.label;
-      }
-      on(button, "click", () => choose(group, option.value));
-      const slot = make("div", { class: "draft-slot", "aria-hidden": "true" });
-      updates.push(() => {
-        button.setAttribute("aria-pressed", String(current(group) === option.value));
-        button.hidden = !fits(option);
-        slot.hidden = fits(option);
-      });
-      container.append(button, slot);
-    });
-  }
-
-  function addCombobox(group, container, labelId) {
-    const listId = "draft-options-" + group.id;
-    const input = make("input", { id: "draft-input-" + group.id, type: "text", role: "combobox", autocomplete: "off", spellcheck: "false", "aria-labelledby": labelId, "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": listId });
-    const list = make("ul", { id: listId, role: "listbox", "aria-labelledby": labelId });
-    const status = make("p", { role: "status" });
-    const popup = make("div", { class: "draft-popup" }, list, status);
-    popup.hidden = true;
-    container.append(make("div", { class: "draft-combo" }, input, popup));
-    if (!group.options.length) {
-      input.disabled = true;
-      input.value = config.noOptionsText;
-      return;
-    }
-    let matches = [];
-    let active = -1;
-
-    function paint() {
-      [...list.children].forEach((item, index) => item.classList.toggle("is-active", index === active));
-      const item = list.children[active];
-      if (!item) { input.removeAttribute("aria-activedescendant"); return; }
-      input.setAttribute("aria-activedescendant", item.id);
-      if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
-      const bottom = item.offsetTop + item.offsetHeight - list.clientHeight;
-      if (bottom > list.scrollTop) list.scrollTop = bottom;
-    }
-    function reset() {
-      popup.hidden = true;
-      input.setAttribute("aria-expanded", "false");
-      input.removeAttribute("aria-activedescendant");
-      input.value = group.options.find((option) => option.value === current(group))?.label || "";
-    }
-    function pick(option) {
-      choose(group, option.value);
-      reset();
-    }
-    function show(query) {
-      matches = group.options.filter((option) => fits(option) && plain(option.label).includes(plain(query)));
-      list.replaceChildren(...matches.map((option) => {
-        const item = make("li", { id: listId + "-" + option.value, role: "option", title: option.label, "aria-selected": String(option.value === current(group)) }, option.label);
-        item.addEventListener("click", () => pick(option));
-        return item;
-      }));
-      status.textContent = matches.length ? "" : config.emptyText;
-      popup.hidden = false;
-      input.setAttribute("aria-expanded", "true");
-      active = query ? Math.min(0, matches.length - 1) : matches.findIndex((option) => option.value === current(group));
-      paint();
-    }
-
-    on(input, "click", () => { if (popup.hidden) { show(""); input.select(); } });
-    on(input, "input", () => show(input.value));
-    on(input, "blur", reset);
-    // Mantém o foco no campo enquanto a pessoa clica ou rola a lista.
-    on(popup, "pointerdown", (event) => event.preventDefault());
-    on(popup, "mousedown", (event) => event.preventDefault());
-    on(input, "keydown", (event) => {
-      if (event.isComposing) return;
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        if (popup.hidden) { show(""); return; }
-        if (!matches.length) return;
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        active = active < 0 ? (step > 0 ? 0 : matches.length - 1) : (active + step + matches.length) % matches.length;
-        paint();
-      } else if (event.key === "Enter" && !popup.hidden) {
-        event.preventDefault();
-        if (matches[active]) pick(matches[active]);
-      } else if (event.key === "Escape" && !popup.hidden) {
-        // O primeiro Esc fecha só a lista. O segundo fecha o painel.
-        event.stopPropagation();
-        reset();
-      }
-    });
-    updates.push(() => { if (popup.hidden) reset(); });
-    resets.push(reset);
-  }
-
-  config.groups.forEach((group, index) => {
-    const labelId = "draft-label-" + group.id;
-    const label = make("span", { class: "draft-label" }, make("span", { id: labelId }, group.label));
-    const section = make("div", { class: "draft-group", style: "--i:" + (index + 1), role: "group", "aria-labelledby": labelId, "data-group": group.id }, label);
-    if (group.type !== "icons") section.classList.add("draft-wide");
-    if (group.type === "combobox") {
-      addCombobox(group, section, labelId);
-    } else if (group.type === "list") {
-      const list = make("div", { class: "draft-list" });
-      label.append(make("span", {}, String(group.options.length)));
-      addButtons(group, list, false);
-      for (let i = group.options.length; i < config.slots; i += 1) list.append(make("div", { class: "draft-slot", "aria-hidden": "true" }));
-      section.append(list);
-    } else {
-      const icons = make("div", { class: "draft-icons" });
-      addButtons(group, icons, true);
-      section.append(icons);
-    }
-    box.append(section);
-  });
-
-  const helperBox = make("div", { class: "draft-helpers draft-wide", style: "--i:" + (config.groups.length + 1), role: "group", "aria-label": "Auxiliares" });
-  config.helpers.forEach((helper) => {
-    const button = make("button", { type: "button", title: helper.label, "aria-label": helper.label, "data-helper": helper.id });
-    button.innerHTML = icon(helper.icon);
-    on(button, "click", () => { helpers[helper.id](); refresh(); });
-    helperBox.append(button);
-  });
-  if (config.helpers.length) box.append(helperBox);
-
-  const isOpen = () => panel.classList.contains("is-open");
-  function setOpen(value) {
-    clearTimeout(timer);
-    clearTimeout(readyTimer);
-    panel.classList.remove("is-ready");
-    panel.classList.toggle("is-open", value);
-    tab.setAttribute("aria-expanded", String(value));
-    if (!value) {
-      resets.forEach((reset) => reset());
-      if (box.contains(document.activeElement)) document.activeElement.blur();
-      return;
-    }
-    // O ícone se desloca ao abrir. As opções só aceitam clique quando a abertura termina.
-    readyTimer = setTimeout(() => panel.classList.add("is-ready"), config.readyDelay);
-    box.querySelectorAll(".draft-list").forEach((list) => {
-      const selected = list.querySelector('[aria-pressed="true"]');
-      if (selected) list.scrollTop = selected.offsetTop + selected.offsetHeight - list.clientHeight;
-    });
-  }
-
-  on(tab, "click", () => setOpen(!isOpen()));
-  // Guarda a última ação. Um campo de texto tem :focus-visible até com clique do mouse.
-  on(document, "keydown", (event) => {
-    if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key !== "Shift") usingKeyboard = true;
-  }, true);
-  on(document, "pointerdown", () => { usingKeyboard = false; }, true);
-  // Mouse: fecha ao sair. Continua aberto se a última ação foi no teclado e o foco está no painel.
-  on(panel, "pointerenter", () => clearTimeout(timer));
-  on(panel, "pointerleave", (event) => {
-    if (event.pointerType !== "mouse" || !isOpen()) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => { if (!usingKeyboard || !panel.contains(document.activeElement)) setOpen(false); }, config.closeDelay);
-  });
-  // Clique ou toque fora, foco em outro lugar, Esc ou abertura do DevTools também fecham.
-  on(document, "pointerdown", (event) => { if (isOpen() && !panel.contains(event.target)) setOpen(false); });
-  on(panel, "focusout", (event) => { if (isOpen() && event.relatedTarget && !panel.contains(event.relatedTarget)) setOpen(false); });
-  on(document, "keydown", (event) => {
-    if (event.key !== "Escape" || !isOpen()) return;
-    const hadFocus = panel.contains(document.activeElement);
-    setOpen(false);
-    if (hadFocus) tab.focus();
-  });
-  on(document, "devtools:open", () => setOpen(false));
-
-  refresh();
-  root.replaceChildren(panel);
-  return () => { clearTimeout(timer); clearTimeout(readyTimer); controller.abort(); panel.remove(); };
-}
-
-/* =====================================================================
-   3. APLICAÇÃO FICTÍCIA
+   2. APLICAÇÃO FICTÍCIA
    As caixas do topo simulam a configuração e as respostas do servidor.
    ===================================================================== */
 const $ = (id) => document.getElementById(id);
 const TOOLS = [
   ["Guia de Estilos", "Consulte cores, componentes e padrões de tela.", "#dev-styleguide"],
-  ["Rascunhos", "Avalie telas antes de implementá-las.", "#dev-drafts"],
+  ["Rascunhos", "Abra a lista de rascunhos do projeto.", "#dev-drafts"],
   ["Comunicação", "Dispare notificações de teste.", "#dev-communication"],
   ["Páginas de erro", "Veja cada erro sem precisar provocá-lo.", "#dev-errors"],
   ["Caixa de e-mails de teste", "Leia os e-mails enviados em desenvolvimento.", "#dev-mail"]
 ];
 const ERRORS = { 403: "Acesso negado", 404: "Página não encontrada", 500: "Erro no servidor", 503: "Sistema em manutenção" };
-const draftState = {};
-let unmountDraft = null;
 let unmount = null;
 let toastTimer = 0;
 
@@ -918,9 +511,6 @@ function render() {
   else if (!document.querySelector('[data-view="' + CSS.escape(route) + '"]')) view = "missing";
 
   document.querySelectorAll("[data-view]").forEach((el) => { el.hidden = el.dataset.view !== view; });
-  const showDraft = allowed && view === "dev-draft-orders";
-  if (showDraft && !unmountDraft) openDraft();
-  if (!showDraft && unmountDraft) { unmountDraft(); unmountDraft = null; }
   $("bell").hidden = signedOut;
   if (allowed && !unmount) unmount = mountDevTools($("devtools-root"), DEVTOOLS);
   if (!allowed && unmount) { unmount(); unmount = null; }
@@ -966,53 +556,6 @@ $("send").addEventListener("click", () => {
   addItem($("log"), label + ", às " + new Date().toLocaleTimeString("pt-BR"));
 });
 $("banner-close").addEventListener("click", () => { $("banner").hidden = true; });
-
-// Rascunho: monta o painel e desenha a tela conforme as opções escolhidas.
-const money = (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-function resetDraft() {
-  const dark = document.documentElement.dataset.theme === "dark" ||
-    (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-  Object.assign(draftState, { device: "desktop", theme: dark ? "dark" : "light", layout: "single", data: "full", variation: "table" });
-}
-// Recebe as opções em uso, já ajustadas à largura da tela.
-function drawDraft(view) {
-  Object.assign($("frame").dataset, view);
-  const totals = { full: 4, many: 12, one: 1 };
-  const orders = Array.from({ length: totals[view.data] || 0 }, (_, i) => ({
-    id: 1042 - i, customer: "Cliente " + String.fromCharCode(65 + i), total: 1280 - i * 95.5
-  }));
-  const create = (tag, className, text) => {
-    const el = document.createElement(tag);
-    el.className = className;
-    el.textContent = text || "";
-    return el;
-  };
-  let content = orders.map((order) => {
-    const row = create("div", "draft-order");
-    row.append(create("span", "", order.id + ", " + order.customer), create("strong", "", money(order.total)));
-    return row;
-  });
-  if (view.data === "empty") content = [create("div", "draft-message", "Nenhum pedido ainda.")];
-  if (view.data === "error") content = [create("div", "draft-message", "Não foi possível carregar os pedidos. Tente de novo.")];
-  if (view.data === "loading") content = [0, 1, 2].map(() => create("div", "draft-loading"));
-  $("draft-orders").replaceChildren(...content);
-  $("draft-summary").replaceChildren(
-    create("span", "", "Pedidos: " + orders.length),
-    create("strong", "", money(orders.reduce((sum, order) => sum + order.total, 0)))
-  );
-}
-function openDraft() {
-  if (!draftState.device) resetDraft();
-  const total = Number($("demo-variations").value);
-  const groups = DRAFT.groups.map((group) => group.id === "variation" ? { ...group, options: group.options.slice(0, total) } : group);
-  unmountDraft = mountDraftPanel($("draft-root"), { ...DRAFT, groups }, draftState, {
-    onChange: drawDraft,
-    helpers: { toast: showToast, reset: resetDraft }
-  });
-}
-$("demo-variations").addEventListener("change", () => {
-  if (unmountDraft) { unmountDraft(); openDraft(); }
-});
 
 $("login").addEventListener("click", () => { $("demo-auth").checked = true; render(); });
 $("demo-local").addEventListener("change", render);

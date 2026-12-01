@@ -173,6 +173,8 @@ página oficial, como `/pedidos`, seguida de um ícone.
 | O servidor informa a página correspondente, e o navegador não tenta adivinhar o endereço | Recomendado |
 | O link mantém os parâmetros da rota, como o número em `/pedidos/123`, mas não leva a busca nem a âncora do endereço | Recomendado |
 | Uma rota longa é cortada com reticências | Recomendado |
+| Se os rascunhos usarem outra porta, os links usam o endereço completo, com a porta | Obrigatório |
+| Se o servidor dos rascunhos estiver desligado, o link para o rascunho não aparece, e a página continua funcionando | Obrigatório |
 
 Esse link muda conforme a página e **não conta** no limite de 5 itens. Em projetos com
 login, ele também só aparece para quem está autenticado. Por isso, na tela de entrada, quem
@@ -268,7 +270,7 @@ Estas regras são **recomendadas**:
 | Ferramenta | Para que serve | Nível |
 |---|---|---|
 | Guia de Estilos | Consultar cores, componentes e padrões de tela | Recomendado |
-| Rascunhos | Avaliar telas antes de implementá-las | Recomendado |
+| Rascunhos | Abrir a lista de rascunhos do projeto | Recomendado |
 | Páginas de erro | Ver cada erro sem precisar provocá-lo | Recomendado |
 | Caixa de e-mails de teste | Ler os e-mails enviados em desenvolvimento | Recomendado, se o projeto enviar e-mails |
 | Comunicação | Disparar notificações de teste | Opcional |
@@ -283,155 +285,28 @@ ferramentas, desde que cada uma tenha uma [ficha](#ficha-de-uma-ferramenta).
 
 ### Rascunhos
 
-![Rascunho com o painel de configuração aberto em cima, à esquerda, e o DevTools recolhido embaixo, à direita](example/images/pt-BR/05-draft.png)
+O DevTools funciona com ou sem uma ferramenta de rascunhos. As regras, a lista e o menu de
+configuração dos rascunhos ficam no
+[guia de Rascunhos](https://github.com/brBertolli/drafts/blob/main/drafts.pt-BR.md).
 
-Se o projeto tiver rascunhos configuráveis:
+Se o projeto tiver rascunhos:
 
 | Regra | Nível |
 |---|---|
-| A configuração do rascunho fica em outro painel, com formato diferente do DevTools | Obrigatório |
-| O ícone do painel fica em cima, na lateral esquerda | Obrigatório |
-| O painel fecha ao sair dele | Obrigatório |
-| As listas de opções têm altura máxima e rolagem interna | Obrigatório |
-| O painel tem sempre o mesmo tamanho; espaços cinza ocupam os lugares sem opção | Obrigatório |
-| Em telas estreitas, a visualização de computador não está disponível | Obrigatório |
-| O ícone do DevTools continua visível no rascunho | Obrigatório |
-| Os dois painéis têm símbolos e posições diferentes e não cobrem um ao outro | Recomendado |
-| O rascunho usa dados fictícios e não grava nada no sistema | Recomendado |
+| O item Rascunhos e o [link da página atual](#link-da-página-atual) ficam no menu do DevTools | Obrigatório |
+| O ícone do DevTools aparece nas páginas de rascunho | Obrigatório |
+| Se o rascunho abrir em um iframe, o DevTools fica fora dele e usa arquivos próprios, sem carregar o sistema oficial | Obrigatório |
+| Só um dos dois menus fica aberto por vez | Obrigatório |
+| O menu do rascunho e o DevTools não cobrem um ao outro | Recomendado |
 
-#### Painel do rascunho
+Os dois menus trocam só estes eventos. Se uma das ferramentas não existir, a outra continua
+funcionando. **(Obrigatório)**
 
-O painel abre a partir de um segundo ícone, que só aparece nos rascunhos. Ficar em
-cima, na lateral esquerda, e fechar ao sair são regras **obrigatórias**. A altura exata e
-as outras regras desta tabela são **recomendadas**:
-
-| Característica | DevTools | Painel do rascunho |
+| Evento | Quem envia | Resultado |
 |---|---|---|
-| Para que serve | Ir para as ferramentas | Configurar o rascunho aberto |
-| Onde aparece | Em todas as telas | Só nos rascunhos |
-| Lado | Direito | Esquerdo |
-| Altura | Embaixo, com a base a 20% da borda inferior | Em cima, com o topo a 20% da borda superior |
-| Símbolo | `</>` | Controles de ajuste |
-| Como abre | Hover, clique, toque ou teclado | Clique, toque ou teclado, mas não com o hover |
-| Direção da abertura | Para a esquerda e para cima | Para a direita e para baixo |
-| Como fecha | Ao sair dele, se não estiver fixado, ou pelas outras ações da seção [Comportamento](#comportamento) | Ao sair dele ou pelas outras ações abaixo; não pode ser fixado |
-
-O painel do rascunho fecha quando:
-
-- o mouse sai dele, depois de 200 ms; se o mouse voltar antes, ele continua aberto;
-- a pessoa clica ou toca fora dele;
-- o foco do teclado vai para fora dele;
-- a pessoa clica no ícone, pressiona Esc, abre o DevTools ou sai do rascunho.
-
-Outros comportamentos:
-
-- Clicar em uma opção não fecha o painel. As escolhas continuam valendo depois que ele fecha.
-- Se a última ação foi no teclado e o foco está no painel, ele continua aberto, mesmo que o
-  mouse saia. Isso evita que ele feche enquanto a pessoa digita. Se a última ação foi com o
-  mouse, ele fecha ao sair.
-- Guarde qual foi a última ação. Não use só `:focus-visible`: um campo de texto tem esse
-  estado até quando é clicado com o mouse.
-- Se Esc fechar o painel com o foco dentro dele, o foco volta para o ícone.
-- Só um dos dois painéis fica aberto por vez.
-- A animação, a largura e a proteção contra cliques acidentais seguem as regras do DevTools.
-
-O painel aberto pode cobrir o título ou o início do conteúdo. Essa área volta a aparecer
-quando ele fecha.
-
-#### Opções do painel
-
-Os grupos aparecem nesta ordem. A ordem e os controles são **recomendados**:
-
-| Grupo | O que muda | Controle |
-|---|---|---|
-| Dispositivo | Largura do rascunho: computador ou celular | Ícones |
-| Tema | Tema claro ou escuro, só no rascunho | Ícones |
-| Layout | Estrutura da página | Combobox com busca |
-| Dados | Conteúdo fictício, como lista cheia, vazia, carregando ou com erro | Combobox com busca |
-| Variações | Versões visuais da página | Lista vertical |
-
-Dispositivo e Tema ficam lado a lado. Cada ícone tem uma dica e um nome para leitores de
-tela. O projeto pode acrescentar outros grupos. **(Opcional)**
-
-#### Tamanho fixo e listas
-
-O painel tem o mesmo tamanho em todos os rascunhos do projeto, seja qual for a quantidade
-de opções. O limite de altura, a rolagem interna e os espaços cinza são **obrigatórios**. As
-medidas e os outros detalhes são **recomendados**:
-
-- A lista de variações tem **5 espaços** de 32 px, separados por 4 px. O projeto pode usar 4,
-  desde que use o mesmo número em todos os rascunhos.
-- Se faltarem opções, espaços cinza completam a lista. Por exemplo, 3 variações deixam 2
-  espaços cinza. Eles não recebem clique nem foco, e leitores de tela os ignoram.
-- Se houver mais opções que espaços, a lista rola por dentro. Um número ao lado do nome do
-  grupo mostra o total de opções.
-- Quando o painel abre, a lista mostra a opção escolhida.
-- Um nome longo é cortado com reticências, e a dica mostra o nome completo.
-- Um grupo sem opções continua no painel. O combobox fica desativado, com o texto "Sem opções
-  neste rascunho", e a lista mostra só espaços cinza.
-- A lista do combobox abre por cima dos outros grupos, sem mudar o tamanho do painel. Ela
-  mostra até 5 itens por vez e rola por dentro.
-
-Com as medidas deste guia e uma linha de auxiliares, o painel tem cerca de 224 × 500 px. Sem
-auxiliares, tem cerca de 468 px de altura. Se a tela for baixa e ele não
-couber, o painel inteiro tem rolagem interna.
-
-#### Combobox
-
-![Combobox de dados filtrando as opções durante a digitação](example/images/pt-BR/09-draft-search.png)
-
-Estas regras são **recomendadas**:
-
-- A lista é filtrada a cada letra. A busca ignora maiúsculas e acentos.
-- Sem resultados, aparece "Nenhuma opção encontrada", e a escolha atual não muda.
-- As setas para cima e para baixo percorrem a lista, e Enter escolhe o item destacado.
-- O primeiro Esc fecha só a lista. O segundo fecha o painel.
-- Se a pessoa sair sem escolher, o campo volta a mostrar a opção atual.
-- A lista fica dentro do painel. Não use o `<select>` do navegador: a lista dele pode abrir
-  fora do painel e fazê-lo fechar durante a escolha.
-- O campo usa `role="combobox"`, e a lista usa `role="listbox"`, com itens `role="option"`.
-  `aria-expanded`, `aria-controls` e `aria-activedescendant` mantêm leitores de tela
-  informados.
-- Em telas de toque, o texto do campo tem pelo menos 16 px. Assim, alguns navegadores não
-  aplicam zoom ao tocar nele.
-
-#### Telas estreitas
-
-![Painel no celular, com um espaço cinza no lugar do ícone de computador](example/images/pt-BR/10-draft-phone.png)
-
-Um celular não tem largura para mostrar a visualização de computador. Não oferecer essa
-opção em telas estreitas é **obrigatório**. Os outros detalhes são **recomendados**:
-
-- Com menos de **768 px** de largura, a opção Computador não aparece, e o rascunho usa a
-  visualização de celular.
-- A regra considera a largura disponível, não o tipo de aparelho. Por isso, ela também vale
-  para uma janela estreita no computador.
-- Um espaço cinza ocupa o lugar do ícone, e o painel mantém o tamanho.
-- A escolha anterior fica guardada. Se a largura voltar a ser suficiente, a opção reaparece
-  com essa escolha. Isso também vale ao girar o aparelho ou mudar o tamanho da janela.
-
-#### Auxiliares
-
-Os auxiliares são atalhos personalizados para testar o rascunho. Eles são **opcionais**:
-cada sistema define os seus, conforme a necessidade do ambiente. Um sistema pode não ter
-nenhum. Nesse caso, a linha de auxiliares não aparece.
-
-Se houver auxiliares, estas regras são **recomendadas**:
-
-- Eles ficam em uma linha no **fim do painel**, depois de todos os grupos, **alinhados à
-  direita**.
-- Cada um é só um ícone de 16 px em uma área de 28 × 28 px, sem texto, borda nem fundo.
-- Os ícones usam uma cor neutra e só ganham destaque com o hover ou o foco.
-- Cada ícone tem uma dica e um nome para leitores de tela, como "Emitir toast".
-- Os auxiliares não gravam nada no sistema.
-- Todos os rascunhos do projeto usam os mesmos auxiliares, para manter o tamanho do painel.
-
-O exemplo tem dois auxiliares, só para ilustrar:
-
-- **Emitir toast:** mostra um aviso rápido de teste na tela.
-- **Restaurar opções:** volta às opções iniciais do rascunho.
-
-Testes de e-mail, sino e outros avisos completos ficam na ferramenta Comunicação.
+| `devtools:open` | DevTools, quando abre | O menu do rascunho fecha |
+| `drafts:open` | Rascunhos, quando o menu abre | O DevTools fecha |
+| `drafts:interaction` | Rascunhos, quando a pessoa usa o iframe | Em `detail.kind`, `hover` equivale a tirar o mouse do DevTools; os outros tipos fecham o menu |
 
 ### Páginas de erro
 
@@ -534,10 +409,8 @@ Escolha as ferramentas do Hub e até 5 itens para o menu. Use esta estrutura com
 cliques e deve ser igual a `--dt-open`. Os dois valores são em milissegundos.
 `pages` liga cada página oficial ao rascunho dela; envie ao navegador só a página atual.
 
-A configuração do painel do rascunho fica em `DRAFT`, no exemplo. `slots` define os espaços
-das listas, `groups` define os grupos e as opções, `minWidth` define a largura mínima de uma
-opção, e `helpers` define os auxiliares. Com
-`helpers` vazio, a linha de auxiliares não aparece.
+Se os rascunhos usarem outra porta, informe o endereço completo, com a porta, em `href` e
+em `draft`. Nas páginas de rascunho, faça o mesmo nos links que voltam para o sistema.
 
 ### 5. Aplique a identidade do projeto
 
@@ -591,11 +464,10 @@ Crie outro arquivo, como `devtools-nome-do-projeto.md`, com:
 - [ ] O ícone fica na parte de baixo da lateral direita, e não no meio da altura.
 - [ ] O menu termina com o link entre a página oficial e o rascunho dela. Sem página
       correspondente, o link não aparece.
-- [ ] Se houver rascunhos configuráveis, o painel deles é separado, tem outro formato, abre
-      a partir de um ícone em cima, na lateral esquerda, e fecha ao sair.
-- [ ] O painel do rascunho tem sempre o mesmo tamanho, com poucas ou muitas opções.
-- [ ] As listas têm altura máxima e rolagem interna, e espaços cinza completam o que falta.
-- [ ] Em telas estreitas, a visualização de computador não está disponível.
+- [ ] Se houver rascunhos, o ícone aparece nas páginas deles, e só um dos dois menus fica
+      aberto por vez.
+- [ ] Os links funcionam entre portas diferentes. Com o servidor dos rascunhos desligado, o
+      link para o rascunho não aparece, e a página continua funcionando.
 
 ### Recomendado
 
@@ -607,9 +479,6 @@ Crie outro arquivo, como `devtools-nome-do-projeto.md`, com:
 - [ ] Um clique rápido na aba não aciona um item do menu.
 - [ ] O painel fechado não bloqueia cliques na página.
 - [ ] O mouse vai do ícone até os itens sem que o menu feche.
-- [ ] Se houver auxiliares, eles são ícones discretos, alinhados à direita, no fim do painel.
-- [ ] O combobox filtra durante a digitação e funciona com mouse, toque e teclado.
-- [ ] Clicar no combobox com o mouse não impede o painel de fechar ao sair.
 - [ ] O ícone não cobre conteúdo importante, inclusive no celular.
 - [ ] Os temas, o foco visível e a preferência por menos movimento funcionam.
 - [ ] Nenhuma notificação de teste chega a pessoas reais.
@@ -620,13 +489,13 @@ O [exemplo funcional](example/devtools.pt-BR.html) mostra o DevTools em uma apli
 Tudo fica em um único arquivo, e nada é enviado para fora da página.
 
 - **Controles da demonstração:** as caixas do topo simulam o ambiente, o tipo de projeto e
-  a autenticação. As listas ao lado mudam o tema e a
-  quantidade de variações do rascunho. Esses controles não fazem parte do DevTools e foram ocultados nos
-  prints.
+  a autenticação. A lista ao lado muda o tema. Esses controles não fazem parte do DevTools e
+  foram ocultados nos prints.
 - **O que reaproveitar:** os blocos marcados como **1. DEVTOOLS**, no CSS e no JavaScript,
-  servem de referência para o componente. Os blocos **2. PAINEL DO RASCUNHO** e o HTML
-  desse painel são opcionais. As cores `--dt-*` do tema escuro estão no bloco 3. O restante
-  é só demonstração.
+  servem de referência para o componente. As cores `--dt-*` do tema escuro estão no bloco 2,
+  e o restante dele é só demonstração.
+- **Rascunhos:** a lista e o rascunho são páginas simples. Elas só mostram o item do menu e o
+  link entre a página oficial e o rascunho.
 - **Limite:** o exemplo não tem servidor. Por isso, ele mostra o comportamento, mas **não
   implementa a segurança** exigida por este guia. Ele também usa endereços com `#` no lugar
   das rotas reais.
