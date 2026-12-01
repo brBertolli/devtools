@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevTools: example</title>
+<style>
+/* =====================================================================
+   1. DEVTOOLS
+   You can take this part to another project. Connect the --dt-* tokens
+   to the tokens in that project.
+   ===================================================================== */
+:root {
+  --dt-surface: #ffffff;
+  --dt-text: #1b2422;
+  --dt-muted: #5b6965;
+  --dt-border: #cdd6d3;
+  --dt-hover: #edf3f1;
+  --dt-focus: #0b6e5f;
+  --dt-radius: 8px;
+  --dt-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dt-z: 30;              /* below modals and drawers */
+  --dt-bottom: 20vh;       /* the bottom of the tab sits 4/5 of the way down the screen */
+  --dt-tab-width: 32px;
+  --dt-tab-height: 24px;
+  --dt-menu-width: min(224px, calc(100vw - 48px));
+  --dt-open: 320ms;
+  --dt-close: 200ms;
+  --dt-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.devtools {
+  position: fixed;
+  right: 0;
+  bottom: var(--dt-bottom);
+  z-index: var(--dt-z);
+  font: 14px/20px var(--dt-font);
+  color: var(--dt-text);
+}
+.devtools *, .devtools *::before, .devtools *::after { box-sizing: border-box; }
+
+/* Tab: discreet at rest. On open, it slides to the bottom-left corner of the panel. */
+.devtools-tab {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--dt-tab-width);
+  height: var(--dt-tab-height);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--dt-border);
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  background: var(--dt-surface);
+  color: var(--dt-muted);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  opacity: 0.5;
+  cursor: pointer;
+  transition: transform 280ms var(--dt-ease) 60ms, opacity 150ms, color 150ms;
+}
+.devtools svg { width: 16px; height: 16px; flex: none; }
+.devtools-tab:focus-visible { opacity: 1; }
+.devtools-tab:focus-visible, .devtools-menu a:focus-visible { outline: 2px solid var(--dt-focus); outline-offset: -2px; }
+.devtools.is-open .devtools-tab {
+  transform: translateX(calc(1px - var(--dt-menu-width)));
+  opacity: 1;
+  color: var(--dt-text);
+  box-shadow: none;
+  transition-delay: 0s;
+}
+
+/* Panel: when closed, it is clipped behind the tab. On open, the clip stretches left and up. */
+.devtools-menu {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 12px;
+  width: var(--dt-menu-width);
+  max-height: calc(100vh - var(--dt-bottom) - 16px);
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--dt-border);
+  border-right: 0;
+  border-radius: var(--dt-radius) 0 0 0;
+  background: var(--dt-surface);
+  clip-path: inset(calc(100% - var(--dt-tab-height)) 0 0 calc(100% - var(--dt-tab-width)) round var(--dt-radius) 0 0 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition: clip-path var(--dt-close) var(--dt-ease) 100ms, visibility 0s linear calc(var(--dt-close) + 100ms);
+}
+.devtools.is-open .devtools-menu {
+  clip-path: inset(0 0 0 0 round var(--dt-radius) 0 0 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: clip-path var(--dt-open) var(--dt-ease), visibility 0s;
+}
+
+/* Content: each block enters in turn, based on its --i value. */
+.devtools-menu > * { margin: 0; opacity: 0; transform: translateY(4px); transition: opacity 100ms, transform 100ms; }
+.devtools.is-open .devtools-menu > * {
+  opacity: 1;
+  transform: none;
+  transition: opacity 220ms ease-out, transform 220ms var(--dt-ease);
+  transition-delay: calc(200ms + var(--i, 0) * 50ms);
+}
+.devtools-title { font-weight: 600; }
+.devtools-menu ul { margin: -6px -6px 0; padding: 0; list-style: none; }
+.devtools-menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px;
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.devtools-menu a svg { color: var(--dt-muted); }
+.devtools-menu a:hover { background: var(--dt-hover); }
+.devtools-menu a[aria-current="page"] { font-weight: 600; }
+/* Link between the official page and its draft. Sits at the end of the menu. */
+.devtools-menu .devtools-page { justify-content: space-between; min-width: 0; margin: 0 -6px -6px; border-top: 1px solid var(--dt-border); border-radius: 0; font: 12px/20px ui-monospace, "SF Mono", Menlo, monospace; }
+.devtools-menu .devtools-page[hidden] { display: none; }
+.devtools-page span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The tab moves out from under the pointer on open. Until it finishes opening, a click does not trigger an item. */
+.devtools:not(.is-ready) .devtools-menu a { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .devtools .devtools-tab, .devtools .devtools-menu, .devtools .devtools-menu > * { transition: none; }
+}
+@media print { .devtools { display: none; } }
+
+/* =====================================================================
+   2. DRAFT PANEL (optional)
+   A second icon, high on the left edge. It uses the DevTools --dt-*
+   tokens.
+   ===================================================================== */
+.draft-panel {
+  --draft-top: 20vh;       /* the top of the icon sits 1/5 of the way down the screen */
+  --draft-closed: inset(0 calc(100% - var(--dt-tab-width)) calc(100% - var(--dt-tab-height)) 0 round 0 0 var(--dt-radius) 0);
+  --draft-open: inset(0 0 0 0 round 0 0 var(--dt-radius) 0);
+  position: fixed;
+  left: 0;
+  top: var(--draft-top);
+  z-index: var(--dt-z);
+  font: 14px/20px var(--dt-font);
+  color: var(--dt-text);
+}
+.draft-tab, .draft-box { position: absolute; left: 0; top: 0; border: 1px solid var(--dt-border); border-left: 0; background: var(--dt-surface); }
+.draft-tab {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--dt-tab-width);
+  height: var(--dt-tab-height);
+  margin: 0;
+  padding: 0;
+  border-radius: 0 6px 6px 0;
+  color: var(--dt-muted);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  opacity: 0.5;
+  cursor: pointer;
+  transition: transform 280ms var(--dt-ease) 60ms, opacity 150ms, color 150ms;
+}
+.draft-tab svg { width: 16px; height: 16px; }
+.draft-tab:hover, .draft-tab:focus-visible { opacity: 1; }
+.draft-tab:focus-visible, .draft-box button:focus-visible, .draft-combo input:focus-visible { outline: 2px solid var(--dt-focus); outline-offset: -2px; }
+.draft-panel.is-open .draft-tab {
+  transform: translateX(calc(var(--dt-menu-width) - 1px));
+  opacity: 1;
+  color: var(--dt-text);
+  box-shadow: none;
+  transition-delay: 0s;
+}
+.draft-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 8px;
+  width: var(--dt-menu-width);
+  max-height: calc(100vh - var(--draft-top) - 16px);
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 0 0 var(--dt-radius) 0;
+  clip-path: var(--draft-closed);
+  visibility: hidden;
+  pointer-events: none;
+  transition: clip-path var(--dt-close) var(--dt-ease) 100ms, visibility 0s linear calc(var(--dt-close) + 100ms);
+}
+.draft-panel.is-open .draft-box {
+  clip-path: var(--draft-open);
+  visibility: visible;
+  pointer-events: auto;
+  transition: clip-path var(--dt-open) var(--dt-ease), visibility 0s;
+}
+.draft-box > * { margin: 0; opacity: 0; transform: translateY(4px); transition: opacity 100ms, transform 100ms; }
+.draft-panel.is-open .draft-box > * {
+  opacity: 1;
+  transform: none;
+  transition: opacity 220ms ease-out, transform 220ms var(--dt-ease);
+  transition-delay: calc(200ms + var(--i, 0) * 50ms);
+}
+.draft-panel:not(.is-ready) .draft-box :is(button, input) { pointer-events: none; }
+.draft-box [hidden] { display: none; }
+.draft-title, .draft-wide { grid-column: 1 / -1; }
+.draft-title { font-weight: 600; }
+.draft-group { display: grid; gap: 6px; min-width: 0; }
+.draft-label { display: flex; justify-content: space-between; gap: 8px; color: var(--dt-muted); font-size: 13px; }
+.draft-box button, .draft-combo input { min-width: 0; height: 32px; margin: 0; border: 1px solid var(--dt-border); border-radius: 4px; background: var(--dt-surface); color: var(--dt-text); font: inherit; }
+.draft-box button { padding: 0 8px; cursor: pointer; }
+.draft-box button:hover { background: var(--dt-hover); }
+.draft-box button[aria-pressed="true"] { border-color: var(--dt-focus); background: var(--dt-hover); font-weight: 500; }
+.draft-box svg { width: 16px; height: 16px; }
+.draft-icons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.draft-icons button { display: grid; place-items: center; padding: 0; color: var(--dt-muted); }
+.draft-icons button[aria-pressed="true"] { color: var(--dt-text); }
+
+/* Combobox: the list stays inside the panel, so using it does not count as leaving. */
+.draft-combo { position: relative; }
+.draft-combo::after { content: ""; position: absolute; top: 11px; right: 11px; width: 6px; height: 6px; border-right: 2px solid var(--dt-muted); border-bottom: 2px solid var(--dt-muted); transform: rotate(45deg); pointer-events: none; }
+.draft-combo input { width: 100%; padding: 0 28px 0 8px; text-overflow: ellipsis; }
+.draft-combo input:disabled { background: var(--dt-hover); color: var(--dt-muted); opacity: 1; }
+.draft-popup { position: absolute; z-index: 2; top: calc(100% + 4px); left: 0; right: 0; border: 1px solid var(--dt-border); border-radius: 4px; background: var(--dt-surface); box-shadow: 0 6px 16px rgb(0 0 0 / 0.16); }
+.draft-popup[hidden] { display: none; }
+.draft-popup ul { max-height: calc(var(--draft-slots) * 32px); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.draft-popup li { position: relative; height: 32px; padding: 0 28px 0 8px; overflow: hidden; line-height: 32px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.draft-popup li.is-active { background: var(--dt-hover); }
+.draft-popup li[aria-selected="true"] { font-weight: 600; }
+.draft-popup li[aria-selected="true"]::after { content: "✓"; position: absolute; right: 8px; }
+.draft-popup p { margin: 0; padding: 6px 8px; color: var(--dt-muted); }
+.draft-popup p:empty { display: none; }
+
+/* List: the height never changes. Empty slots are gray, and longer lists scroll inside. */
+.draft-list { position: relative; display: grid; align-content: start; gap: 4px; height: calc(var(--draft-slots) * 32px + (var(--draft-slots) - 1) * 4px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.draft-list button { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.draft-slot { height: 32px; border-radius: 4px; background: var(--dt-hover); }
+/* Helpers (optional): discreet icons, aligned to the right. */
+.draft-helpers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; margin: -4px -4px -4px 0; }
+.draft-box .draft-helpers button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-color: transparent; background: none; color: var(--dt-muted); }
+.draft-box .draft-helpers button:is(:hover, :focus-visible) { background: var(--dt-hover); color: var(--dt-text); }
+@media (pointer: coarse) { .draft-combo input { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) {
+  .draft-panel .draft-tab, .draft-panel .draft-box, .draft-panel .draft-box > * { transition: none; }
+}
+@media print { .draft-panel { display: none; } }
+
+/* =====================================================================
+   3. FICTIONAL APPLICATION
+   Everything from here on is only for the demo.
+   ===================================================================== */
+:root {
+  color-scheme: light;
+  --bg: #f3f6f5;
+  --surface: #ffffff;
+  --text: #1b2422;
+  --muted: #5b6965;
+  --line: #d8e0dd;
+  --field: #a9b6b2;
+  --accent: #0b6e5f;
+  --on-accent: #ffffff;
+  --soft: #e2f0ec;
+  --notice: #fff3d6;
+  --notice-text: #664600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121816; --surface: #1a2220; --text: #e8efed; --muted: #a0afaa; --line: #2d3936; --field: #566660;
+    --accent: #62c7b3; --on-accent: #08231d; --soft: #1d3731; --notice: #3a2d0e; --notice-text: #f2d58f;
+    --dt-surface: #222c29; --dt-text: #e8efed; --dt-muted: #a0afaa; --dt-border: #465550; --dt-hover: #2e3b37; --dt-focus: #62c7b3;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121816; --surface: #1a2220; --text: #e8efed; --muted: #a0afaa; --line: #2d3936; --field: #566660;
+  --accent: #62c7b3; --on-accent: #08231d; --soft: #1d3731; --notice: #3a2d0e; --notice-text: #f2d58f;
+  --dt-surface: #222c29; --dt-text: #e8efed; --dt-muted: #a0afaa; --dt-border: #465550; --dt-hover: #2e3b37; --dt-focus: #62c7b3;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1, h2, h3, p, ul { margin: 0; }
+h1 { font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 17px; line-height: 1.3; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1080px; margin-inline: auto; padding-inline: 36px; }
+.demo-bar { border-bottom: 1px solid var(--line); background: var(--soft); font-size: 13px; }
+.demo-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-block: 10px; }
+.demo-bar label { display: inline-flex; align-items: center; gap: 7px; }
+.demo-bar label:has(input:disabled) { opacity: 0.55; }
+.demo-bar input { accent-color: var(--accent); margin: 0; }
+.demo-bar select { padding: 3px 6px; border: 1px solid var(--field); border-radius: 6px; background: var(--surface); }
+.site { border-bottom: 1px solid var(--line); background: var(--surface); }
+.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
+.site a { color: inherit; font-weight: 600; text-decoration: none; }
+.bell { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.banner { background: var(--notice); color: var(--notice-text); }
+.banner .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block: 10px; }
+main.wrap { padding-block: 36px 120px; }
+.view { display: grid; gap: 24px; }
+.view > * { min-width: 0; }
+.intro { display: grid; gap: 6px; }
+.intro p, .note { color: var(--muted); max-width: 65ch; }
+.back { justify-self: start; color: var(--accent); font-size: 14px; }
+.btn { justify-self: start; min-height: 40px; padding: 8px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+.btn.plain { border-color: var(--field); background: transparent; color: var(--text); font-weight: 500; }
+.btn.plain[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.orders { width: 100%; border-collapse: collapse; background: var(--surface); }
+.orders th, .orders td { padding: 13px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+.orders th { color: var(--muted); font-size: 13px; font-weight: 500; }
+.orders .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; padding: 0; list-style: none; }
+.tools a { display: grid; gap: 4px; align-content: start; height: 100%; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; text-decoration: none; }
+.tools a:hover { border-color: var(--accent); }
+.tools strong { font-size: 16px; }
+.tools span { color: var(--muted); font-size: 14px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 16px; }
+.swatch { display: grid; gap: 6px; font-size: 13px; }
+.swatch i { display: block; width: 88px; height: 52px; border: 1px solid var(--line); border-radius: 8px; }
+.block { display: grid; gap: 12px; }
+.field { display: grid; gap: 6px; max-width: 380px; }
+.field label { font-weight: 600; font-size: 14px; }
+.field select { min-height: 42px; padding: 8px 10px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); }
+.log { padding-left: 20px; }
+.error { display: grid; gap: 8px; justify-items: start; padding: 36px 28px; border: 1px dashed var(--field); border-radius: 8px; }
+.error b { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.frame { container-type: inline-size; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
+.frame[data-device="mobile"] { width: 100%; max-width: 390px; margin-inline: auto; border-color: var(--field); border-radius: 18px; }
+.frame[data-theme="light"] { color-scheme: light; --bg: #f3f6f5; --surface: #ffffff; --text: #1b2422; --muted: #5b6965; --line: #d8e0dd; --field: #a9b6b2; --accent: #0b6e5f; --soft: #e2f0ec; }
+.frame[data-theme="dark"] { color-scheme: dark; --bg: #121816; --surface: #1a2220; --text: #e8efed; --muted: #a0afaa; --line: #2d3936; --field: #566660; --accent: #62c7b3; --soft: #1d3731; }
+.draft-page { display: grid; gap: 20px; }
+.frame[data-layout="side"] .draft-page { grid-template-columns: minmax(0, 1fr) 200px; align-items: start; }
+.frame[data-layout="top"] .draft-summary { order: -1; }
+@container (max-width: 520px) { .frame[data-layout="side"] .draft-page { grid-template-columns: minmax(0, 1fr); } }
+.draft-summary { display: grid; gap: 2px; padding: 14px; border-radius: 8px; background: var(--soft); font-variant-numeric: tabular-nums; }
+.draft-orders { display: grid; }
+.draft-order { display: flex; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--surface); font-variant-numeric: tabular-nums; }
+.frame:is([data-variation="cards"], [data-variation="columns"], [data-variation="bordered"]) .draft-orders { gap: 10px; }
+.frame:is([data-variation="cards"], [data-variation="columns"]) .draft-order { border: 1px solid var(--line); border-radius: 8px; }
+.frame[data-variation="columns"] .draft-orders { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.frame[data-variation="compact"] .draft-order { padding-block: 5px; font-size: 14px; }
+.frame[data-variation="striped"] .draft-order:nth-child(odd) { background: var(--soft); }
+.frame[data-variation="total"] .draft-order strong { color: var(--accent); font-size: 18px; }
+.frame[data-variation="bordered"] .draft-order { border: 2px solid var(--field); }
+.frame[data-variation="minimal"] .draft-order { border: 0; background: none; }
+.draft-message { display: grid; gap: 4px; padding: 28px 20px; border: 1px dashed var(--field); border-radius: 8px; }
+.draft-loading { height: 44px; margin-bottom: 8px; border-radius: 8px; background: var(--line); }
+.toast { position: fixed; top: 16px; right: 44px; z-index: 40; max-width: calc(100vw - 80px); padding: 12px 16px; border-radius: 8px; background: var(--text); color: var(--bg); }
+@media (max-width: 560px) {
+  .orders th, .orders td { padding-inline: 8px; }
+  .orders .opt { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="demo-bar" role="group" aria-label="Demo controls">
+  <div class="wrap">
+    <strong>Demo controls</strong>
+    <label for="demo-local"><input type="checkbox" id="demo-local" checked> Local environment</label>
+    <label for="demo-login"><input type="checkbox" id="demo-login" checked> Project with login</label>
+    <label for="demo-auth"><input type="checkbox" id="demo-auth" checked> Signed-in user</label>
+    <label for="demo-theme">Theme
+      <select id="demo-theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    </label>
+    <label for="demo-variations">Draft variations
+      <select id="demo-variations"><option>3</option><option>5</option><option>8</option></select>
+    </label>
+  </div>
+</div>
+
+<header class="site">
+  <div class="wrap">
+    <a href="#app">Example app</a>
+    <span class="bell" id="bell" hidden>Notifications: <span id="bell-count">0</span></span>
+  </div>
+</header>
+<div class="banner" id="banner" role="status" hidden>
+  <div class="wrap"><span>[Test] This is a fictional global notice.</span><button class="btn plain" type="button" id="banner-close">Close notice</button></div>
+</div>
+
+<main class="wrap">
+  <section class="view" data-view="app">
+    <div class="intro"><h1>Orders</h1><p>An ordinary page with fictional data. Hover over or click the <code>&lt;/&gt;</code> tab, low on the right edge.</p></div>
+    <table class="orders">
+      <thead><tr><th>Order</th><th>Customer</th><th class="opt">Status</th><th class="num">Total</th></tr></thead>
+      <tbody>
+        <tr><td>1042</td><td>Customer A</td><td class="opt">Being packed</td><td class="num">$1,280.00</td></tr>
+        <tr><td>1041</td><td>Customer B</td><td class="opt">Shipped</td><td class="num">$640.50</td></tr>
+        <tr><td>1040</td><td>Customer C</td><td class="opt">Delivered</td><td class="num">$2,115.90</td></tr>
+        <tr><td>1039</td><td>Customer D</td><td class="opt">Delivered</td><td class="num">$98.00</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="view" data-view="login" hidden>
+    <div class="intro"><h1>Sign in</h1><p>In projects with login, the DevTools does not appear and the Hub does not open for anyone who is not signed in.</p></div>
+    <button class="btn" type="button" id="login">Simulate sign-in</button>
+  </section>
+
+  <section class="view" data-view="missing" hidden>
+    <div class="error"><b>404</b><h1>Page not found</h1><p>Outside the local environment, the Hub routes do not exist.</p><a href="#app">Back to Orders</a></div>
+  </section>
+
+  <section class="view" data-view="dev" hidden>
+    <div class="intro"><h1>Development Hub</h1><p>Tools available only in the local environment.</p></div>
+    <ul class="tools" id="tools"></ul>
+  </section>
+
+  <section class="view" data-view="dev-styleguide" hidden>
+    <a class="back" href="#dev">Back to the Hub</a>
+    <div class="intro"><h1>Style Guide</h1><p>The project's colors, components, and page patterns.</p></div>
+    <div class="block"><h2>Colors</h2>
+      <div class="swatches">
+        <div class="swatch"><i style="background:var(--accent)"></i>Accent</div>
+        <div class="swatch"><i style="background:var(--soft)"></i>Soft accent</div>
+        <div class="swatch"><i style="background:var(--surface)"></i>Surface</div>
+        <div class="swatch"><i style="background:var(--text)"></i>Text</div>
+      </div>
+    </div>
+    <div class="block"><h2>Buttons</h2><div class="btns"><button class="btn" type="button">Primary</button><button class="btn plain" type="button">Secondary</button></div></div>
+  </section>
+
+  <section class="view" data-view="dev-drafts" hidden>
+    <a class="back" href="#dev">Back to the Hub</a>
+    <div class="intro"><h1>Drafts</h1><p>Pages under review, with fictional data.</p></div>
+    <ul class="tools"><li><a href="#dev-draft-orders"><strong>Order list</strong><span>Compare devices, themes, layouts, data, and variations.</span></a></li></ul>
+  </section>
+
+  <section class="view" data-view="dev-draft-orders" hidden>
+    <a class="back" href="#dev-drafts">Back to drafts</a>
+    <div class="intro"><h1>Draft: Order list</h1><p>Click the settings icon, high on the left edge, to configure this draft. The DevTools stays low on the right edge.</p></div>
+    <div class="frame" id="frame">
+      <div class="draft-page">
+        <div class="draft-orders" id="draft-orders"></div>
+        <aside class="draft-summary" id="draft-summary"></aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" data-view="dev-communication" hidden>
+    <a class="back" href="#dev">Back to the Hub</a>
+    <div class="intro"><h1>Communication</h1><p>Send a test notification without waiting for the real event. No data is changed.</p></div>
+    <div class="field"><label for="notice-type">Notification type</label>
+      <select id="notice-type"><option value="toast">On-screen message</option><option value="banner">Global notice</option><option value="bell">Bell</option><option value="email">Email</option></select>
+    </div>
+    <button class="btn" type="button" id="send">Send test</button>
+    <div class="block"><h2>Tests sent on this page</h2><p class="note" id="log-empty">No tests sent yet.</p><ul class="log" id="log"></ul></div>
+  </section>
+
+  <section class="view" data-view="dev-errors" hidden>
+    <a class="back" href="#dev">Back to the Hub</a>
+    <div class="intro"><h1>Error pages</h1><p>See each page without having to cause the error.</p></div>
+    <div class="btns" id="error-codes"></div>
+    <div class="error"><b id="error-code"></b><h2 id="error-title"></h2></div>
+  </section>
+
+  <section class="view" data-view="dev-mail" hidden>
+    <a class="back" href="#dev">Back to the Hub</a>
+    <div class="intro"><h1>Test mailbox</h1><p>This page represents a service such as Mailpit. In a real project, it opens in a new tab.</p></div>
+    <p class="note" id="mail-empty">No emails. Send an Email test in Communication.</p>
+    <ul class="log" id="mail"></ul>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<div id="devtools-root"></div>
+<div id="draft-root"></div>
+
+<script>
+/* =====================================================================
+   1. DEVTOOLS
+   In a real project, the SERVER checks the environment and, if the project
+   has login, authentication. It provides the DevTools and the Hub routes
+   only when access is allowed. For a static site, the DevTools and the Hub
+   are left out of the published version.
+   Hiding the icon in the browser does not protect the routes.
+   ===================================================================== */
+const DEVTOOLS = {
+  title: "Development",
+  maxItems: 5,
+  closeDelay: 200,
+  readyDelay: 320,         // same as --dt-open
+  items: [
+    { label: "Home", href: "#dev", icon: "home" },
+    { label: "Style Guide", href: "#dev-styleguide", icon: "styles" },
+    { label: "Drafts", href: "#dev-drafts", icon: "drafts" },
+    { label: "Communication", href: "#dev-communication", icon: "message" }
+  ],
+  // In a real project, the server provides the route and the matching address for the current page.
+  pages: [{ path: "/orders", official: "#app", draft: "#dev-draft-orders" }]
+};
+
+const DEVTOOLS_ICONS = {
+  home: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  styles: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11zM12 17a3 3 0 0 0 3-3",
+  drafts: "M4 20l1-5L16 4l4 4L9 19zM13 7l4 4",
+  message: "M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5",
+  official: "M7 17 17 7M9 7h8v8"
+};
+
+function mountDevTools(root, config) {
+  if (config.items.length > config.maxItems) {
+    throw new Error("The DevTools menu accepts up to " + config.maxItems + " items.");
+  }
+  const controller = new AbortController();
+  const on = (target, type, handler) => target.addEventListener(type, handler, { signal: controller.signal });
+  let pinned = false;
+  let open = false;
+  let timer = 0;
+  let ready = false;
+  let readyTimer = 0;
+
+  const box = document.createElement("aside");
+  box.className = "devtools";
+  box.setAttribute("aria-label", "DevTools");
+  box.innerHTML =
+    '<button class="devtools-tab" type="button" aria-label="Open or close the DevTools menu" aria-expanded="false" aria-controls="devtools-menu">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 8-4 4 4 4M17 8l4 4-4 4M14 5l-4 14"/></svg></button>' +
+    '<nav class="devtools-menu" id="devtools-menu" aria-label="Development tools"><p class="devtools-title" style="--i:0"></p><ul style="--i:1"></ul><a class="devtools-page" style="--i:2" hidden><span></span></a></nav>';
+  const tab = box.querySelector(".devtools-tab");
+  const menu = box.querySelector(".devtools-menu");
+  const pageLink = box.querySelector(".devtools-page");
+  box.querySelector(".devtools-title").textContent = config.title;
+  config.items.forEach((item) => {
+    const link = document.createElement("a");
+    link.href = item.href;
+    if (Object.hasOwn(DEVTOOLS_ICONS, item.icon || "")) {
+      link.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + DEVTOOLS_ICONS[item.icon] + '"/></svg>';
+    }
+    link.append(item.label);
+    const li = document.createElement("li");
+    li.append(link);
+    box.querySelector("ul").append(li);
+  });
+
+  function setOpen(value) {
+    clearTimeout(timer);
+    if (value !== open) {
+      clearTimeout(readyTimer);
+      ready = false;
+      box.classList.remove("is-ready");
+      if (value) readyTimer = setTimeout(() => { ready = true; box.classList.add("is-ready"); }, config.readyDelay);
+    }
+    if (value && !open) document.dispatchEvent(new CustomEvent("devtools:open"));
+    open = value;
+    box.classList.toggle("is-open", value);
+    tab.setAttribute("aria-expanded", String(value));
+  }
+  function close() { pinned = false; setOpen(false); }
+
+  // Mouse: opens on hover and waits briefly before closing. Touch uses only the click.
+  on(box, "pointerenter", (event) => { if (event.pointerType === "mouse") setOpen(true); });
+  on(box, "pointerleave", (event) => {
+    if (event.pointerType !== "mouse" || pinned) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!menu.contains(document.activeElement)) close();
+    }, config.closeDelay);
+  });
+  // Click, tap, Enter, and Space: pin the menu open or close the pinned menu.
+  on(tab, "click", () => { if (pinned) close(); else { pinned = true; setOpen(true); } });
+  // While opening, a click on the panel also pins the menu, because the tab has already moved.
+  on(menu, "click", (event) => { if (!ready && !event.target.closest("a")) pinned = true; });
+  on(document, "keydown", (event) => {
+    if (event.key !== "Escape" || !open) return;
+    const hadFocus = box.contains(document.activeElement);
+    close();
+    if (hadFocus) tab.focus();
+  });
+  on(document, "pointerdown", (event) => { if (open && !box.contains(event.target)) close(); });
+  on(box, "focusout", (event) => { if (event.relatedTarget && !box.contains(event.relatedTarget)) close(); });
+  on(menu, "click", (event) => { if (event.target.closest("a")) close(); });
+
+  // On the official page, it leads to the draft. In the draft, it leads to the official page. Hidden without a match.
+  function updatePageLink() {
+    const current = location.hash || "#app";
+    const page = config.pages.find((item) => item.official === current || item.draft === current);
+    const toOfficial = page?.draft === current;
+    const href = page && (toOfficial ? page.official : page.draft);
+    pageLink.hidden = !href;
+    if (!href) return;
+    pageLink.href = href;
+    pageLink.title = (toOfficial ? "Open the official page: " : "Open the draft: ") + page.path;
+    pageLink.setAttribute("aria-label", pageLink.title);
+    pageLink.firstElementChild.textContent = page.path;
+    pageLink.querySelector("svg")?.remove();
+    pageLink.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + DEVTOOLS_ICONS[toOfficial ? "official" : "drafts"] + '"/></svg>');
+  }
+
+  function markCurrent() {
+    updatePageLink();
+    box.querySelectorAll("a").forEach((link) => {
+      if (link.getAttribute("href") === location.hash) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+  on(window, "hashchange", markCurrent);
+  markCurrent();
+  root.replaceChildren(box);
+
+  return () => { clearTimeout(timer); clearTimeout(readyTimer); controller.abort(); box.remove(); };
+}
+
+/* =====================================================================
+   2. DRAFT PANEL (optional)
+   Opens on click and closes when you leave it.
+   ===================================================================== */
+const DRAFT = {
+  title: "Draft settings",
+  slots: 5,                // fixed list height, in items
+  closeDelay: 200,
+  readyDelay: 320,         // same as --dt-open
+  emptyText: "No options found",
+  noOptionsText: "No options in this draft",
+  groups: [
+    { id: "device", type: "icons", label: "Device", options: [
+      { value: "desktop", label: "Desktop", icon: "M3 5h18v11H3zM9 20h6M12 16v4", minWidth: 768 },
+      { value: "mobile", label: "Phone", icon: "M7 3h10v18H7zM11 18h2" }
+    ] },
+    { id: "theme", type: "icons", label: "Theme", options: [
+      { value: "light", label: "Light", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1" },
+      { value: "dark", label: "Dark", icon: "M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z" }
+    ] },
+    { id: "layout", type: "combobox", label: "Layout", options: [
+      { value: "single", label: "Single column" },
+      { value: "side", label: "Summary on the side" },
+      { value: "top", label: "Summary on top" }
+    ] },
+    { id: "data", type: "combobox", label: "Data", options: [
+      { value: "full", label: "Default list" },
+      { value: "many", label: "Many items" },
+      { value: "one", label: "One item" },
+      { value: "empty", label: "Empty list" },
+      { value: "loading", label: "Loading" },
+      { value: "error", label: "Loading error" }
+    ] },
+    { id: "variation", type: "list", label: "Variations", options: [
+      { value: "table", label: "A: Table" },
+      { value: "cards", label: "B: Cards" },
+      { value: "compact", label: "C: Compact" },
+      { value: "columns", label: "D: Cards in columns" },
+      { value: "striped", label: "E: Striped rows" },
+      { value: "total", label: "F: Highlighted total" },
+      { value: "bordered", label: "G: Strong borders" },
+      { value: "minimal", label: "H: No borders" }
+    ] }
+  ],
+  // Optional: each system defines the helpers it needs. These are only examples.
+  // Each one calls the function with the same name passed when mounting. With an empty list, the row does not appear.
+  helpers: [
+    { id: "toast", label: "Show toast", icon: "M3 8h18v8H3zM7 12h6M17 12h.01" },
+    { id: "reset", label: "Reset options", icon: "M5 5v5h5M5.6 15a7.5 7.5 0 1 0 .8-7.2L5 10" }
+  ]
+};
+
+function mountDraftPanel(root, config, state, { onChange, helpers }) {
+  const controller = new AbortController();
+  const on = (target, type, handler, capture) => target.addEventListener(type, handler, { signal: controller.signal, capture: Boolean(capture) });
+  const make = (tag, attrs, ...children) => {
+    const el = document.createElement(tag);
+    Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+    el.append(...children);
+    return el;
+  };
+  // Ignores case and accents when searching.
+  const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const icon = (path) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+  const updates = [];
+  const resets = [];
+  let timer = 0;
+  let readyTimer = 0;
+  let usingKeyboard = false;
+
+  const panel = make("aside", { class: "draft-panel", id: "draft-panel", "aria-label": config.title });
+  panel.style.setProperty("--draft-slots", config.slots);
+  const tab = make("button", { class: "draft-tab", id: "draft-tab", type: "button", "aria-label": "Open or close the draft settings", "aria-expanded": "false", "aria-controls": "draft-box" });
+  tab.innerHTML = icon("M4 8h8M18 8h2M4 16h2M12 16h8M15 5v6M9 13v6");
+  const box = make("div", { class: "draft-box", id: "draft-box" }, make("p", { class: "draft-title", style: "--i:0" }, config.title));
+  panel.append(tab, box);
+
+  // An option with minWidth exists only when the screen is that wide. The previous choice is kept.
+  const fits = (option) => !option.minWidth || matchMedia("(min-width: " + option.minWidth + "px)").matches;
+  const current = (group) => {
+    const options = group.options.filter(fits);
+    return (options.find((option) => option.value === state[group.id]) || options[0])?.value;
+  };
+  function refresh() {
+    updates.forEach((update) => update());
+    onChange(Object.fromEntries(config.groups.map((group) => [group.id, current(group)])));
+  }
+  function choose(group, value) {
+    state[group.id] = value;
+    refresh();
+  }
+  config.groups.flatMap((group) => group.options).filter((option) => option.minWidth).forEach((option) => {
+    on(matchMedia("(min-width: " + option.minWidth + "px)"), "change", refresh);
+  });
+
+  function addButtons(group, container, useIcons) {
+    group.options.forEach((option) => {
+      const button = make("button", { type: "button", title: option.label, "data-value": option.value });
+      if (useIcons) {
+        button.innerHTML = icon(option.icon);
+        button.setAttribute("aria-label", option.label);
+      } else {
+        button.textContent = option.label;
+      }
+      on(button, "click", () => choose(group, option.value));
+      const slot = make("div", { class: "draft-slot", "aria-hidden": "true" });
+      updates.push(() => {
+        button.setAttribute("aria-pressed", String(current(group) === option.value));
+        button.hidden = !fits(option);
+        slot.hidden = fits(option);
+      });
+      container.append(button, slot);
+    });
+  }
+
+  function addCombobox(group, container, labelId) {
+    const listId = "draft-options-" + group.id;
+    const input = make("input", { id: "draft-input-" + group.id, type: "text", role: "combobox", autocomplete: "off", spellcheck: "false", "aria-labelledby": labelId, "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": listId });
+    const list = make("ul", { id: listId, role: "listbox", "aria-labelledby": labelId });
+    const status = make("p", { role: "status" });
+    const popup = make("div", { class: "draft-popup" }, list, status);
+    popup.hidden = true;
+    container.append(make("div", { class: "draft-combo" }, input, popup));
+    if (!group.options.length) {
+      input.disabled = true;
+      input.value = config.noOptionsText;
+      return;
+    }
+    let matches = [];
+    let active = -1;
+
+    function paint() {
+      [...list.children].forEach((item, index) => item.classList.toggle("is-active", index === active));
+      const item = list.children[active];
+      if (!item) { input.removeAttribute("aria-activedescendant"); return; }
+      input.setAttribute("aria-activedescendant", item.id);
+      if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+      const bottom = item.offsetTop + item.offsetHeight - list.clientHeight;
+      if (bottom > list.scrollTop) list.scrollTop = bottom;
+    }
+    function reset() {
+      popup.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      input.value = group.options.find((option) => option.value === current(group))?.label || "";
+    }
+    function pick(option) {
+      choose(group, option.value);
+      reset();
+    }
+    function show(query) {
+      matches = group.options.filter((option) => fits(option) && plain(option.label).includes(plain(query)));
+      list.replaceChildren(...matches.map((option) => {
+        const item = make("li", { id: listId + "-" + option.value, role: "option", title: option.label, "aria-selected": String(option.value === current(group)) }, option.label);
+        item.addEventListener("click", () => pick(option));
+        return item;
+      }));
+      status.textContent = matches.length ? "" : config.emptyText;
+      popup.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      active = query ? Math.min(0, matches.length - 1) : matches.findIndex((option) => option.value === current(group));
+      paint();
+    }
+
+    on(input, "click", () => { if (popup.hidden) { show(""); input.select(); } });
+    on(input, "input", () => show(input.value));
+    on(input, "blur", reset);
+    // Keeps focus in the field while the user clicks or scrolls the list.
+    on(popup, "pointerdown", (event) => event.preventDefault());
+    on(popup, "mousedown", (event) => event.preventDefault());
+    on(input, "keydown", (event) => {
+      if (event.isComposing) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (popup.hidden) { show(""); return; }
+        if (!matches.length) return;
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        active = active < 0 ? (step > 0 ? 0 : matches.length - 1) : (active + step + matches.length) % matches.length;
+        paint();
+      } else if (event.key === "Enter" && !popup.hidden) {
+        event.preventDefault();
+        if (matches[active]) pick(matches[active]);
+      } else if (event.key === "Escape" && !popup.hidden) {
+        // The first Esc closes only the list. The second closes the panel.
+        event.stopPropagation();
+        reset();
+      }
+    });
+    updates.push(() => { if (popup.hidden) reset(); });
+    resets.push(reset);
+  }
+
+  config.groups.forEach((group, index) => {
+    const labelId = "draft-label-" + group.id;
+    const label = make("span", { class: "draft-label" }, make("span", { id: labelId }, group.label));
+    const section = make("div", { class: "draft-group", style: "--i:" + (index + 1), role: "group", "aria-labelledby": labelId, "data-group": group.id }, label);
+    if (group.type !== "icons") section.classList.add("draft-wide");
+    if (group.type === "combobox") {
+      addCombobox(group, section, labelId);
+    } else if (group.type === "list") {
+      const list = make("div", { class: "draft-list" });
+      label.append(make("span", {}, String(group.options.length)));
+      addButtons(group, list, false);
+      for (let i = group.options.length; i < config.slots; i += 1) list.append(make("div", { class: "draft-slot", "aria-hidden": "true" }));
+      section.append(list);
+    } else {
+      const icons = make("div", { class: "draft-icons" });
+      addButtons(group, icons, true);
+      section.append(icons);
+    }
+    box.append(section);
+  });
+
+  const helperBox = make("div", { class: "draft-helpers draft-wide", style: "--i:" + (config.groups.length + 1), role: "group", "aria-label": "Helpers" });
+  config.helpers.forEach((helper) => {
+    const button = make("button", { type: "button", title: helper.label, "aria-label": helper.label, "data-helper": helper.id });
+    button.innerHTML = icon(helper.icon);
+    on(button, "click", () => { helpers[helper.id](); refresh(); });
+    helperBox.append(button);
+  });
+  if (config.helpers.length) box.append(helperBox);
+
+  const isOpen = () => panel.classList.contains("is-open");
+  function setOpen(value) {
+    clearTimeout(timer);
+    clearTimeout(readyTimer);
+    panel.classList.remove("is-ready");
+    panel.classList.toggle("is-open", value);
+    tab.setAttribute("aria-expanded", String(value));
+    if (!value) {
+      resets.forEach((reset) => reset());
+      if (box.contains(document.activeElement)) document.activeElement.blur();
+      return;
+    }
+    // The icon moves on open. Options accept clicks only when it finishes opening.
+    readyTimer = setTimeout(() => panel.classList.add("is-ready"), config.readyDelay);
+    box.querySelectorAll(".draft-list").forEach((list) => {
+      const selected = list.querySelector('[aria-pressed="true"]');
+      if (selected) list.scrollTop = selected.offsetTop + selected.offsetHeight - list.clientHeight;
+    });
+  }
+
+  on(tab, "click", () => setOpen(!isOpen()));
+  // Tracks the last action. A text field matches :focus-visible even after a mouse click.
+  on(document, "keydown", (event) => {
+    if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key !== "Shift") usingKeyboard = true;
+  }, true);
+  on(document, "pointerdown", () => { usingKeyboard = false; }, true);
+  // Mouse: closes on leave. Stays open if the last action was on the keyboard and focus is in the panel.
+  on(panel, "pointerenter", () => clearTimeout(timer));
+  on(panel, "pointerleave", (event) => {
+    if (event.pointerType !== "mouse" || !isOpen()) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!usingKeyboard || !panel.contains(document.activeElement)) setOpen(false); }, config.closeDelay);
+  });
+  // A click or tap outside, focus elsewhere, Esc, or opening the DevTools also closes it.
+  on(document, "pointerdown", (event) => { if (isOpen() && !panel.contains(event.target)) setOpen(false); });
+  on(panel, "focusout", (event) => { if (isOpen() && event.relatedTarget && !panel.contains(event.relatedTarget)) setOpen(false); });
+  on(document, "keydown", (event) => {
+    if (event.key !== "Escape" || !isOpen()) return;
+    const hadFocus = panel.contains(document.activeElement);
+    setOpen(false);
+    if (hadFocus) tab.focus();
+  });
+  on(document, "devtools:open", () => setOpen(false));
+
+  refresh();
+  root.replaceChildren(panel);
+  return () => { clearTimeout(timer); clearTimeout(readyTimer); controller.abort(); panel.remove(); };
+}
+
+/* =====================================================================
+   3. FICTIONAL APPLICATION
+   The checkboxes at the top simulate the server's settings and responses.
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const TOOLS = [
+  ["Style Guide", "Look up colors, components, and page patterns.", "#dev-styleguide"],
+  ["Drafts", "Review pages before building them.", "#dev-drafts"],
+  ["Communication", "Send test notifications.", "#dev-communication"],
+  ["Error pages", "See each error without having to cause it.", "#dev-errors"],
+  ["Test mailbox", "Read emails sent during development.", "#dev-mail"]
+];
+const ERRORS = { 403: "Access denied", 404: "Page not found", 500: "Server error", 503: "System under maintenance" };
+const draftState = {};
+let unmountDraft = null;
+let unmount = null;
+let toastTimer = 0;
+
+TOOLS.forEach(([name, description, href]) => {
+  const li = document.createElement("li");
+  li.innerHTML = "<a><strong></strong><span></span></a>";
+  li.firstChild.href = href;
+  li.querySelector("strong").textContent = name;
+  li.querySelector("span").textContent = description;
+  $("tools").append(li);
+});
+
+function render() {
+  const local = $("demo-local").checked;
+  const hasLogin = $("demo-login").checked;
+  const auth = $("demo-auth").checked;
+  const signedOut = hasLogin && !auth;
+  const allowed = local && !signedOut;
+  $("demo-auth").disabled = !hasLogin;
+  const route = location.hash.slice(1) || "app";
+  const isDev = route === "dev" || route.startsWith("dev-");
+  let view = route;
+  if (isDev && !local) view = "missing";
+  else if (signedOut) view = "login";
+  else if (!document.querySelector('[data-view="' + CSS.escape(route) + '"]')) view = "missing";
+
+  document.querySelectorAll("[data-view]").forEach((el) => { el.hidden = el.dataset.view !== view; });
+  const showDraft = allowed && view === "dev-draft-orders";
+  if (showDraft && !unmountDraft) openDraft();
+  if (!showDraft && unmountDraft) { unmountDraft(); unmountDraft = null; }
+  $("bell").hidden = signedOut;
+  if (allowed && !unmount) unmount = mountDevTools($("devtools-root"), DEVTOOLS);
+  if (!allowed && unmount) { unmount(); unmount = null; }
+}
+
+function showError(code) {
+  $("error-code").textContent = code;
+  $("error-title").textContent = ERRORS[code];
+  document.querySelectorAll("#error-codes button").forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === code)));
+}
+Object.keys(ERRORS).forEach((code) => {
+  const button = document.createElement("button");
+  button.className = "btn plain";
+  button.type = "button";
+  button.textContent = code;
+  button.addEventListener("click", () => showError(code));
+  $("error-codes").append(button);
+});
+showError("404");
+
+function addItem(list, message) {
+  const li = document.createElement("li");
+  li.textContent = message;
+  list.prepend(li);
+}
+function showToast() {
+  clearTimeout(toastTimer);
+  $("toast").textContent = "[Test] This is a fictional on-screen message.";
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4000);
+}
+$("send").addEventListener("click", () => {
+  const type = $("notice-type").value;
+  const label = $("notice-type").selectedOptions[0].textContent;
+  if (type === "toast") showToast();
+  if (type === "banner") $("banner").hidden = false;
+  if (type === "bell") $("bell-count").textContent = String(Number($("bell-count").textContent) + 1);
+  if (type === "email") {
+    $("mail-empty").hidden = true;
+    addItem($("mail"), "[Test] Fictional message to test@example.test");
+  }
+  $("log-empty").hidden = true;
+  addItem($("log"), label + ", at " + new Date().toLocaleTimeString("en-US"));
+});
+$("banner-close").addEventListener("click", () => { $("banner").hidden = true; });
+
+// Draft: mounts the panel and draws the page based on the chosen options.
+const money = (value) => value.toLocaleString("en-US", { style: "currency", currency: "USD" });
+function resetDraft() {
+  const dark = document.documentElement.dataset.theme === "dark" ||
+    (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  Object.assign(draftState, { device: "desktop", theme: dark ? "dark" : "light", layout: "single", data: "full", variation: "table" });
+}
+// Receives the options in use, already adjusted to the screen width.
+function drawDraft(view) {
+  Object.assign($("frame").dataset, view);
+  const totals = { full: 4, many: 12, one: 1 };
+  const orders = Array.from({ length: totals[view.data] || 0 }, (_, i) => ({
+    id: 1042 - i, customer: "Customer " + String.fromCharCode(65 + i), total: 1280 - i * 95.5
+  }));
+  const create = (tag, className, text) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text || "";
+    return el;
+  };
+  let content = orders.map((order) => {
+    const row = create("div", "draft-order");
+    row.append(create("span", "", order.id + ", " + order.customer), create("strong", "", money(order.total)));
+    return row;
+  });
+  if (view.data === "empty") content = [create("div", "draft-message", "No orders yet.")];
+  if (view.data === "error") content = [create("div", "draft-message", "Could not load the orders. Try again.")];
+  if (view.data === "loading") content = [0, 1, 2].map(() => create("div", "draft-loading"));
+  $("draft-orders").replaceChildren(...content);
+  $("draft-summary").replaceChildren(
+    create("span", "", "Orders: " + orders.length),
+    create("strong", "", money(orders.reduce((sum, order) => sum + order.total, 0)))
+  );
+}
+function openDraft() {
+  if (!draftState.device) resetDraft();
+  const total = Number($("demo-variations").value);
+  const groups = DRAFT.groups.map((group) => group.id === "variation" ? { ...group, options: group.options.slice(0, total) } : group);
+  unmountDraft = mountDraftPanel($("draft-root"), { ...DRAFT, groups }, draftState, {
+    onChange: drawDraft,
+    helpers: { toast: showToast, reset: resetDraft }
+  });
+}
+$("demo-variations").addEventListener("change", () => {
+  if (unmountDraft) { unmountDraft(); openDraft(); }
+});
+
+$("login").addEventListener("click", () => { $("demo-auth").checked = true; render(); });
+$("demo-local").addEventListener("change", render);
+$("demo-login").addEventListener("change", render);
+$("demo-auth").addEventListener("change", render);
+$("demo-theme").addEventListener("change", (event) => {
+  if (event.target.value) document.documentElement.dataset.theme = event.target.value;
+  else delete document.documentElement.dataset.theme;
+});
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+render();
+</script>
+</body>
+</html>
