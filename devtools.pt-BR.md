@@ -157,19 +157,24 @@ Adapte os nomes e as rotas ao idioma e aos padrões do projeto.
 ### Link da página atual
 
 O menu termina com um link entre a página oficial e o rascunho dela. O texto é a rota da
-página oficial, como `/pedidos`, seguida de um ícone.
+página oficial, como `/pedidos`, e o ícone é uma seta para cima e para a direita
+(`arrow-up-right`), igual nos dois sentidos. O link é discreto: ele não compete com os
+itens do menu.
 
-| Página aberta | Para onde o link leva | Ícone |
-|---|---|---|
-| Oficial, com rascunho | Rascunho da mesma página | Lápis |
-| Rascunho, com página oficial | Página oficial | Seta |
-| Sem página correspondente | O link não aparece | — |
+| Página aberta | Para onde o link leva |
+|---|---|
+| Oficial, com rascunho | Rascunho da mesma página |
+| Rascunho, com página oficial | Página oficial |
+| Sem página correspondente | O link não aparece |
 
 | Regra | Nível |
 |---|---|
 | O link fica no fim do menu, depois dos itens | Obrigatório |
 | O texto é a rota da página oficial, nos dois sentidos | Recomendado |
 | O nome para leitores de tela e a dica dizem se o link abre o rascunho ou a página oficial | Recomendado |
+| A linha inteira é clicável, de uma borda à outra do menu, separada dos itens por uma linha fina | Recomendado |
+| O texto é menor que o dos itens (10px, em fonte monoespaçada) e usa a cor secundária. O ícone fica na ponta direita | Recomendado |
+| O link não tem fundo, nem ao passar o mouse: só o texto fica mais forte e sublinhado. O foco do teclado continua visível | Recomendado |
 | O servidor informa a página correspondente, e o navegador não tenta adivinhar o endereço | Recomendado |
 | O link mantém os parâmetros da rota, como o número em `/pedidos/123`, mas não leva a busca nem a âncora do endereço | Recomendado |
 | Uma rota longa é cortada com reticências | Recomendado |

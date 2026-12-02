@@ -122,7 +122,10 @@
 .devtools-menu a:hover { background: var(--dt-hover); }
 .devtools-menu a[aria-current="page"] { font-weight: 600; }
 /* Link between the official page and its draft. Sits at the end of the menu. */
-.devtools-menu .devtools-page { justify-content: space-between; min-width: 0; margin: 0 -6px -6px; border-top: 1px solid var(--dt-border); border-radius: 0; font: 12px/20px ui-monospace, "SF Mono", Menlo, monospace; }
+.devtools-menu .devtools-page { justify-content: space-between; gap: 6px; min-width: 0; min-height: 0; margin: -4px -12px -12px; padding: 8px 12px; border-top: 1px solid var(--dt-border); border-radius: 0; color: var(--dt-muted); font: 10px/14px ui-monospace, "SF Mono", Menlo, monospace; }
+.devtools-menu .devtools-page:hover { background: none; color: var(--dt-text); }
+.devtools-menu .devtools-page:hover span { text-decoration: underline; text-underline-offset: 2px; }
+.devtools-menu .devtools-page svg { flex: none; width: 11px; height: 11px; color: inherit; }
 .devtools-menu .devtools-page[hidden] { display: none; }
 .devtools-page span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The tab moves out from under the pointer on open. Until it finishes opening, a click does not trigger an item. */
@@ -355,7 +358,7 @@ const DEVTOOLS_ICONS = {
   styles: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11zM12 17a3 3 0 0 0 3-3",
   drafts: "M4 20l1-5L16 4l4 4L9 19zM13 7l4 4",
   message: "M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5",
-  official: "M7 17 17 7M9 7h8v8"
+  link: "M7 7h10v10M7 17 17 7"
 };
 
 function mountDevTools(root, config) {
@@ -454,7 +457,7 @@ function mountDevTools(root, config) {
     pageLink.setAttribute("aria-label", pageLink.title);
     pageLink.firstElementChild.textContent = page.path;
     pageLink.querySelector("svg")?.remove();
-    pageLink.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + DEVTOOLS_ICONS[toOfficial ? "official" : "drafts"] + '"/></svg>');
+    pageLink.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + DEVTOOLS_ICONS.link + '"/></svg>');
   }
 
   function markCurrent() {

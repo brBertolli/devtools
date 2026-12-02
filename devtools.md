@@ -159,19 +159,23 @@ Adapt the names and routes to the project's language and conventions.
 ### Current page link
 
 The menu ends with a link between the official page and its draft. Its text is the official
-page's route, such as `/orders`, followed by an icon.
+page's route, such as `/orders`, and its icon is an up-and-right arrow (`arrow-up-right`),
+the same in both directions. The link is discreet: it does not compete with the menu items.
 
-| Open page | Where the link leads | Icon |
-|---|---|---|
-| Official, with a draft | Draft of the same page | Pencil |
-| Draft, with an official page | Official page | Arrow |
-| No matching page | The link does not appear | — |
+| Open page | Where the link leads |
+|---|---|
+| Official, with a draft | Draft of the same page |
+| Draft, with an official page | Official page |
+| No matching page | The link does not appear |
 
 | Rule | Level |
 |---|---|
 | The link sits at the end of the menu, after the items | Required |
 | Its text is the official page's route in both directions | Recommended |
 | The screen reader name and tooltip say whether the link opens the draft or the official page | Recommended |
+| The whole row is clickable, from one edge of the menu to the other, separated from the items by a thin line | Recommended |
+| The text is smaller than the items' text (10px, in a monospace font) and uses the secondary color. The icon sits at the right end | Recommended |
+| The link has no background, not even on hover: only the text gets stronger and underlined. Keyboard focus stays visible | Recommended |
 | The server provides the matching page, and the browser does not guess the address | Recommended |
 | The link keeps route parameters, such as the number in `/orders/123`, but not the query string or fragment | Recommended |
 | A long route is cut off with an ellipsis | Recommended |
